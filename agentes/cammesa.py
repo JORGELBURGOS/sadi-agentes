@@ -21,12 +21,17 @@ def main():
     con.commit()
     res = {}
     try:
-        pkg = requests.get(CKAN, params={"id": DATASET}, timeout=60).json()["result"]
+        h = {"User-Agent": "Mozilla/5.0 (compatible; sadi-agentes/1.0)", "Accept": "application/json"}
+        rp = requests.get(CKAN, params={"id": DATASET}, timeout=60, headers=h)
+        try:
+            pkg = rp.json()["result"]
+        except Exception:  # noqa: BLE001
+            raise RuntimeError(f"CKAN HTTP {rp.status_code} {rp.headers.get('content-type')}: {rp.text[:300]!r}")
         for r in pkg["resources"]:
             nombre = (r.get("name") or "").lower()
             if (r.get("format") or "").lower() != "csv" or not any(q in nombre for q in QUIERO):
                 continue
-            resp = requests.get(r["url"], timeout=300)
+            resp = requests.get(r["url"], timeout=300, headers=h)
             resp.raise_for_status()
             texto = resp.content.decode("utf-8-sig", errors="replace")
             filas = list(csv.DictReader(io.StringIO(texto)))
