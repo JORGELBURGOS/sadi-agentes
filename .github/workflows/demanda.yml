@@ -1,0 +1,18 @@
+name: Demanda en tiempo real
+on:
+  schedule:
+    - cron: "7 * * * *"
+  push:
+    paths: ["agentes/demanda_rt.py", ".github/workflows/demanda.yml"]
+  workflow_dispatch: {}
+jobs:
+  demanda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python agentes/demanda_rt.py
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
