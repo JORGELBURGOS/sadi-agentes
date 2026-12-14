@@ -12,7 +12,7 @@ U = "https://api.cammesa.com/demanda-svc/demanda/ObtieneDemandaYTemperaturaRegio
 
 def probar(i):
     try:
-        r = requests.get(U + str(i), headers=H, timeout=(6, 15))
+        r = requests.get(U + str(i), headers=H, timeout=(5, 8))
         if r.status_code != 200:
             return i, None
         d = r.json()
@@ -32,11 +32,13 @@ def main():
     cid = abrir_corrida(cur, "sonda")
     con.commit()
     res = {}
-    ids = list(range(0, 1100)) + list(range(2000, 2010))
+    ids = list(range(1000, 1030)) + list(range(400, 470)) + list(range(1, 60))
     with ThreadPoolExecutor(12) as ex:
         for i, v in ex.map(probar, ids):
             if v:
                 res[str(i)] = v
+                cur.execute('update corridas set detalle=%s::jsonb where id=%s', (json.dumps(res), cid))
+                con.commit()
     # pagina publica: busca pistas de nombres
     try:
         t = requests.get("https://cammesaweb.cammesa.com/", headers=H, timeout=20).text
