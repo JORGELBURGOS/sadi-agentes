@@ -36,15 +36,20 @@ def main():
             nombre = (r.get("name") or "").lower()
             if (r.get("format") or "").lower() != "csv" or not any(q in nombre for q in QUIERO):
                 continue
-            resp = requests.get(r["url"], timeout=300, headers=h)
-            resp.raise_for_status()
+            url = r["url"].replace("http://", "https://", 1)
+            try:
+                resp = requests.get(url, timeout=(20, 120), headers=h)
+                resp.raise_for_status()
+            except Exception as e:  # noqa: BLE001
+                res.setdefault("fallas", {})[nombre] = str(e)[:200]
+                continue
             texto = resp.content.decode("utf-8-sig", errors="replace")
             filas = list(csv.DictReader(io.StringIO(texto)))
             cur.execute("delete from cammesa_raw where dataset = %s", (nombre,))
             for f in filas[:200000]:
                 cur.execute("insert into cammesa_raw(dataset, fila) values (%s, %s::jsonb)", (nombre, json.dumps(f)))
             res[nombre] = {"filas": len(filas), "columnas": list(filas[0].keys()) if filas else []}
-        cerrar_corrida(cur, cid, "ok", res)
+        cerrar_corrida(cur, cid, "ok" if not res.get("fallas") else "parcial", res)
         con.commit()
         print("OK", json.dumps(res, ensure_ascii=False))
     except Exception as e:  # noqa: BLE001
