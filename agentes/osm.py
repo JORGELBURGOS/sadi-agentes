@@ -9,7 +9,7 @@ import requests
 
 from db import abrir_corrida, cerrar_corrida, conectar
 
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 AREA = 'area["ISO3166-1"="AR"][admin_level=2]->.a;'
 
 Q_CENTRALES = f"""[out:json][timeout:300];{AREA}
@@ -22,16 +22,20 @@ Q_LINEAS = f"""[out:json][timeout:300];{AREA}
 
 def overpass(q):
     ultimo = None
-    for intento in range(4):
+    for intento in range(6):
         for url in OVERPASS:
             try:
                 r = requests.post(url, data={"data": q}, timeout=330, headers={"User-Agent": "sadi-agentes/1.0"})
                 if r.status_code == 200:
-                    return r.json()["elements"]
+                    try:
+                        return r.json()["elements"]
+                    except Exception:  # noqa: BLE001
+                        ultimo = f"{url} -> 200 sin JSON: {r.text[:150]!r}"
+                        continue
                 ultimo = f"{url} -> HTTP {r.status_code}"
             except Exception as e:  # noqa: BLE001
                 ultimo = f"{url} -> {e}"
-        time.sleep(20 * (intento + 1))
+        time.sleep(30 * (intento + 1))
     raise RuntimeError(f"Overpass no respondio: {ultimo}")
 
 
@@ -74,64 +78,76 @@ def kv(tags):
         return None
 
 
+SQL_CENTRAL = """insert into centrales(nombre,lat,lon,tecnologia,potencia_mw,fuente,fuente_id,operador,detalle,verificada,actualizado_en)
+   values (%s,%s,%s,%s,%s,'osm',%s,%s,%s::jsonb,false,now())
+   on conflict (fuente,fuente_id) where fuente_id is not null
+   do update set nombre=excluded.nombre,lat=excluded.lat,lon=excluded.lon,tecnologia=excluded.tecnologia,
+   potencia_mw=excluded.potencia_mw,operador=excluded.operador,detalle=excluded.detalle,actualizado_en=now()"""
+SQL_SUB = """insert into subestaciones(nombre,tension_kv,lat,lon,fuente,fuente_id) values (%s,%s,%s,%s,'osm',%s)
+   on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,lat=excluded.lat,lon=excluded.lon"""
+SQL_LIN = """insert into lineas(nombre,tension_kv,coords,fuente,fuente_id) values (%s,%s,%s::jsonb,'osm',%s)
+   on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,coords=excluded.coords"""
+
+
+def seccion_centrales(cur):
+    n = 0
+    for e in overpass(Q_CENTRALES):
+        t = e.get("tags", {})
+        lat, lon = punto(e)
+        if lat is None:
+            continue
+        cur.execute(SQL_CENTRAL, (t.get("name") or t.get("operator") or f"Central sin nombre ({e['type']}/{e['id']})", lat, lon,
+                                  tecnologia(t), mw(t.get("plant:output:electricity")), f"{e['type']}/{e['id']}",
+                                  t.get("operator"), json.dumps(t)))
+        n += 1
+    return n
+
+
+def seccion_subestaciones(cur):
+    n = 0
+    for e in overpass(Q_SUBESTACIONES):
+        t = e.get("tags", {})
+        lat, lon = punto(e)
+        if lat is None:
+            continue
+        cur.execute(SQL_SUB, (t.get("name"), kv(t), lat, lon, f"{e['type']}/{e['id']}"))
+        n += 1
+    return n
+
+
+def seccion_lineas(cur):
+    n = 0
+    for e in overpass(Q_LINEAS):
+        geom = [[p["lat"], p["lon"]] for p in e.get("geometry", [])]
+        if len(geom) < 2:
+            continue
+        t = e.get("tags", {})
+        cur.execute(SQL_LIN, (t.get("name"), kv(t), json.dumps(geom), f"{e['type']}/{e['id']}"))
+        n += 1
+    return n
+
+
 def main():
     con = conectar()
     cur = con.cursor()
     cid = abrir_corrida(cur, "osm")
     con.commit()
-    res = {}
-    try:
-        n = 0
-        for e in overpass(Q_CENTRALES):
-            t = e.get("tags", {})
-            lat, lon = punto(e)
-            if lat is None:
-                continue
-            cur.execute(
-                """insert into centrales(nombre,lat,lon,tecnologia,potencia_mw,fuente,fuente_id,operador,detalle,verificada,actualizado_en)
-                   values (%s,%s,%s,%s,%s,'osm',%s,%s,%s::jsonb,false,now())
-                   on conflict (fuente,fuente_id) where fuente_id is not null
-                   do update set nombre=excluded.nombre,lat=excluded.lat,lon=excluded.lon,tecnologia=excluded.tecnologia,
-                   potencia_mw=excluded.potencia_mw,operador=excluded.operador,detalle=excluded.detalle,actualizado_en=now()""",
-                (t.get("name") or t.get("operator") or f"Central sin nombre ({e['type']}/{e['id']})", lat, lon, tecnologia(t),
-                 mw(t.get("plant:output:electricity")), f"{e['type']}/{e['id']}", t.get("operator"), json.dumps(t)),
-            )
-            n += 1
-        res["centrales"] = n
-        n = 0
-        for e in overpass(Q_SUBESTACIONES):
-            t = e.get("tags", {})
-            lat, lon = punto(e)
-            if lat is None:
-                continue
-            cur.execute(
-                """insert into subestaciones(nombre,tension_kv,lat,lon,fuente,fuente_id) values (%s,%s,%s,%s,'osm',%s)
-                   on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,lat=excluded.lat,lon=excluded.lon""",
-                (t.get("name"), kv(t), lat, lon, f"{e['type']}/{e['id']}"),
-            )
-            n += 1
-        res["subestaciones"] = n
-        n = 0
-        for e in overpass(Q_LINEAS):
-            geom = [[p["lat"], p["lon"]] for p in e.get("geometry", [])]
-            if len(geom) < 2:
-                continue
-            t = e.get("tags", {})
-            cur.execute(
-                """insert into lineas(nombre,tension_kv,coords,fuente,fuente_id) values (%s,%s,%s::jsonb,'osm',%s)
-                   on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,coords=excluded.coords""",
-                (t.get("name"), kv(t), json.dumps(geom), f"{e['type']}/{e['id']}"),
-            )
-            n += 1
-        res["lineas"] = n
-        cerrar_corrida(cur, cid, "ok", res)
-        con.commit()
-        print("OK", res)
-    except Exception as e:  # noqa: BLE001
-        con.rollback()
-        cerrar_corrida(cur, cid, "error", {"error": str(e)[:500], **res})
-        con.commit()
-        print("ERROR", e, file=sys.stderr)
+    res, fallas = {}, {}
+    for nombre, fn in (("centrales", seccion_centrales), ("subestaciones", seccion_subestaciones), ("lineas", seccion_lineas)):
+        try:
+            res[nombre] = fn(cur)
+            con.commit()
+        except Exception as e:  # noqa: BLE001
+            con.rollback()
+            fallas[nombre] = str(e)[:300]
+            print("FALLA", nombre, e, file=sys.stderr)
+    if fallas:
+        res["fallas"] = fallas
+    estado = "ok" if not fallas else ("parcial" if res.keys() - {"fallas"} else "error")
+    cerrar_corrida(cur, cid, estado, res)
+    con.commit()
+    print(estado.upper(), res)
+    if estado == "error":
         sys.exit(1)
 
 

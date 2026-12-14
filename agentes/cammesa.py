@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import sys
+import time
 
 import requests
 
@@ -22,7 +23,11 @@ def main():
     res = {}
     try:
         h = {"User-Agent": "Mozilla/5.0 (compatible; sadi-agentes/1.0)", "Accept": "application/json"}
-        rp = requests.get(CKAN, params={"id": DATASET}, timeout=60, headers=h)
+        for intento in range(6):
+            rp = requests.get(CKAN, params={"id": DATASET}, timeout=60, headers=h)
+            if rp.status_code == 200:
+                break
+            time.sleep(30 * (intento + 1))
         try:
             pkg = rp.json()["result"]
         except Exception:  # noqa: BLE001
