@@ -83,6 +83,26 @@ def simplificar(c):
     return out
 
 
+TILE = 0.05  # grados por teja de trazos; las coordenadas van en unidades de 1e-4 grados desde la esquina de la teja
+
+
+def codificar(trazos, c):
+    """c = [[lat,lon],...]. Guarda la polilinea simplificada (~11 m) como enteros: lat0, lon0, dlat, dlon, ..."""
+    pts = []
+    for la, lo in c:
+        p = (round(la * 1e4), round(lo * 1e4))
+        if not pts or p != pts[-1]:
+            pts.append(p)
+    if len(pts) < 2:
+        return
+    ti, tj = math.floor(pts[0][0] / (TILE * 1e4)), math.floor(pts[0][1] / (TILE * 1e4))
+    o = (round(ti * TILE * 1e4), round(tj * TILE * 1e4))
+    fl = [pts[0][0] - o[0], pts[0][1] - o[1]]
+    for a, b in zip(pts, pts[1:]):
+        fl += [b[0] - a[0], b[1] - a[1]]
+    trazos.setdefault((ti, tj), []).append(fl)
+
+
 def km(a, b):
     return math.hypot((a[1] - b[1]) * 111.2, (a[0] - b[0]) * 111.2 * math.cos(math.radians(a[1])))
 
@@ -147,6 +167,7 @@ def main():
         grupos = {k: v for k, v in grupos.items() if not ("santa fé" in k[1] and "epe" not in k[1])}
         print("grupos de recursos:", len(grupos))
         cur.execute("delete from lineas_mt where fuente in ('se_dist','se_at')")
+        cur.execute("delete from red_trazos")
         celdas = {}
         resumen = []
         con.commit()
@@ -169,6 +190,7 @@ def main():
             fuente = "se_at" if es_at else "se_dist"
             filas = filas_csv(b) if formato == "CSV" else filas_shp(b)
             nl = nc = n_ok = n_mal = 0
+            trazos = {}  # (ti,tj) -> lista de polilineas codificadas (redes de menos de 30 kV)
             lote = []
             kvs = {}
             for k, (ten, g, raw) in enumerate(filas):
@@ -192,6 +214,7 @@ def main():
                         lote.append((str(nm)[:120], kvv, json.dumps(cs), min(la), min(lo), max(la), max(lo), fuente, f"{tag}|{k}|{q}"))
                         nl += 1
                     elif not es_at:
+                        codificar(trazos, c)
                         for a, bb in zip(c, c[1:]):
                             m = ((a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2)
                             ij = (math.floor(m[0] / CELDA), math.floor(m[1] / CELDA))
@@ -210,6 +233,11 @@ def main():
             if lote:
                 cur.executemany(SQL_L, lote)
                 con.commit()
+            if trazos:
+                filas = [(ti, tj, tag, json.dumps(pl, separators=(",", ":"))) for (ti, tj), pl in trazos.items()]
+                for q in range(0, len(filas), 2000):
+                    cur.executemany("insert into red_trazos(i,j,src,k) values (%s,%s,%s,%s) on conflict (i,j,src) do update set k=excluded.k", filas[q:q + 2000])
+                    con.commit()
             top = dict(sorted(kvs.items(), key=lambda a: -a[1])[:6])
             print(f"OK {tag} [{formato}] tramos={n_ok} descartados={n_mal} lineas>=30kV={nl} menores={nc} tensiones={top}")
             resumen.append({"n": tag, "f": formato, "tramos": n_ok, "malos": n_mal, "lineas_30kv": nl, "menores": nc})
