@@ -19,7 +19,15 @@ $q('sheetH').onclick=()=>card.classList.toggle('min');
 // zoom abajo a la derecha
 map.zoomControl.setPosition('bottomright');
 // leyenda cerrada en celular
-if(innerWidth<=760){const d=document.querySelector('#legend details');if(d)d.removeAttribute('open')}
+{const d=document.querySelector('#legend details');if(d)d.removeAttribute('open')}
+// presets de MW en lista desplegable (en vez de botones)
+const dl=document.createElement('datalist');dl.id='presets';[1,5,20,50,100,300,500,1000].forEach(v=>{const o=document.createElement('option');o.value=v;dl.appendChild(o)});document.body.appendChild(dl);
+$q('reqtop').setAttribute('list','presets');$q('bq').placeholder='Buscar lugar…';
+// barra de la ficha: ver detalle / cerrar
+const bar=document.createElement('div');bar.className='ctop';bar.innerHTML='<button type="button" id="cfull" aria-expanded="false">Ver detalle ▾</button><button type="button" id="cx" aria-label="Cerrar ficha">✕</button>';
+card.insertBefore(bar,$q('here'));
+$q('cfull').onclick=()=>{const f=card.classList.toggle('full');$q('cfull').textContent=f?'Ocultar detalle ▴':'Ver detalle ▾';$q('cfull').setAttribute('aria-expanded',f)};
+$q('cx').onclick=()=>card.classList.remove('has');
 // monto de MW arriba, sincronizado con el estado
 const top=$q('reqtop'),eq=$q('eqtop');
 const casas=()=>{eq.textContent=REQ>0?'≈ '+fmt(REQ*1000)+' casas':''};

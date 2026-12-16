@@ -50,3 +50,31 @@ details.sec{border-top:1px solid var(--line);margin-top:6px}
   #legend{bottom:auto;top:8px;left:8px}
   .tip{bottom:14px;font-size:12px}
 }
+
+/* ---- versión liviana */
+.top{padding:5px 10px;gap:8px;flex-wrap:nowrap}
+.brand span{display:none}.brand b{font-size:15px}
+.top .srch{flex:0 1 250px;min-width:150px}
+.top .srch input{padding:5px 8px;font-size:13px}
+.mw{padding:2px 8px;flex-wrap:nowrap}.mw label{font-size:12px}.mw input{width:76px;font-size:15px;padding:3px 6px}.mw .qb,.mw small{display:none}
+.top .chip{font-size:12px;padding:3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top .chip span{display:none}
+.btns button{padding:5px 10px}
+.card{width:330px;padding:8px 10px}
+.card:not(.has){display:none}
+.card:not(.full) .cd,.card:not(.full) #here details,.card:not(.full) .fine,.card:not(.full) .acts{display:none}
+.card .hint{display:none}
+.ctop{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.ctop button{border:0;background:none;color:var(--acc);padding:2px 4px;font-size:12px;cursor:pointer}
+.ctop #cx{color:var(--mut);font-size:15px}
+#legend{font-size:11px}
+.leaflet-control-zoom{margin-bottom:10px!important}
+.tip{font-size:12px;padding:5px 11px;opacity:.9}
+@media (max-width:760px){
+  .top{flex-wrap:wrap;gap:5px;padding:5px 8px}
+  .top .srch{flex:1 1 100%;max-width:none;order:3}
+  .brand{order:1}.btns{order:2;margin-left:auto}.mw{order:4;flex:1 1 auto}.top .chip{order:5;flex:1 1 100%}
+  .top .chip{display:none}
+  .card{width:auto;padding:2px 10px 8px}
+  .card.min{max-height:140px}
+}

@@ -12,6 +12,7 @@ evalSim=function(c,X){
     const dm=Math.min(c.inf.sub?c.inf.sub.km:1e9,c.inf.lin?c.inf.lin.km:1e9);
     if(c.mt.km<dm&&X<=30){usa=true;c2=Object.assign({},c,{inf:Object.assign({},c.inf,{sub:{s:{tension_kv:66,nombre:'línea de 66 kV'},km:c.mt.km}})})}
   }
+  if(c.dist&&X<=5&&c.dist.km<=3&&!(c.loc&&c.loc.km<=10)){c2=Object.assign({},c2,{loc:{n:'La zona',km:c.dist.km}})}
   const r=_ev(c2,X);
   if(usa)r.red.det+=' (Según líneas de 66 kV de OpenStreetMap, que todavía no cubren todo el país.)';
   if(c.sinmw>0)r.en.det+=' Ojo: '+c.sinmw+' centrales a menos de 100 km no informan su potencia; la energía local podría ser mayor.';
@@ -21,11 +22,11 @@ const _aq=aqui;
 aqui=function(lat,lon){
   const p=_aq(lat,lon);
   if(CTX&&CTX.lat===lat){
-    CTX.sinmw=data.filter(d=>!d.mw&&hav(lat,lon,d.lat,d.lon)<=100).length;CTX.mt=null;updateSim();
+    CTX.sinmw=data.filter(d=>!d.mw&&hav(lat,lon,d.lat,d.lon)<=100).length;CTX.mt=null;CTX.dist=null;updateSim();
     fetch('/api/lineas66?s='+(lat-.7)+'&w='+(lon-.7)+'&n='+(lat+.7)+'&e='+(lon+.7)).then(r=>r.json()).then(arr=>{
       if(!CTX||CTX.lat!==lat||!Array.isArray(arr))return;
-      let best=null;arr.forEach(x=>{const c=x.coords;for(let i=0;i<c.length-1;i++){const k=distSeg(lat,lon,c[i],c[i+1]);if(!best||k<best.km)best={km:k,x}}});
-      CTX.mt=best;updateSim();
+      let best=null,any=null;arr.forEach(x=>{const c=x.coords;for(let i=0;i<c.length-1;i++){const k=distSeg(lat,lon,c[i],c[i+1]);if(!any||k<any.km)any={km:k,x};if(x.tension_kv>=60&&(!best||k<best.km))best={km:k,x}}});
+      CTX.mt=best;CTX.dist=any;updateSim();
     }).catch(()=>{});
   }
   return p;

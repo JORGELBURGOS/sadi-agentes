@@ -6,7 +6,7 @@ export default async function handler(req, res) {
     const s = +q.s, w = +q.w, n = +q.n, e = +q.e;
     if (![s, w, n, e].every(Number.isFinite)) return res.status(400).json({ error: "bbox" });
     const sql = neon(process.env.DATABASE_URL);
-    const f = await sql`select id, nombre, tension_kv, coords from lineas_mt where n >= ${s} and s <= ${n} and e >= ${w} and w <= ${e} limit 4000`;
+    const f = await sql`select id, nombre, tension_kv, coords from lineas_mt where n >= ${s} and s <= ${n} and e >= ${w} and w <= ${e} limit 6000`;
     const out = f.map((x) => {
       const c = [];
       for (const p of x.coords) {
