@@ -18,8 +18,9 @@ Q_SUBESTACIONES = f"""[out:json][timeout:300];{AREA}
 (nwr["power"="substation"]["voltage"~"(^|;)(132|220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags center;"""
 Q_LINEAS = f"""[out:json][timeout:300];{AREA}
 (way["power"="line"]["voltage"~"(^|;)(132|220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags geom qt;"""
-Q_LOCALIDADES = f"""[out:json][timeout:300];{AREA}
-(node["place"~"^(city|town|village)$"](area.a););out body;"""
+def q_loc(sur, oeste, norte, este):
+    return (f'[out:json][timeout:120][bbox:{sur},{oeste},{norte},{este}];{AREA}'
+            '(node["place"~"^(city|town|village)$"](area.a););out body;')
 
 
 def overpass(q):
@@ -133,13 +134,26 @@ SQL_LOC = """insert into localidades(nombre,tipo,lat,lon,fuente,fuente_id) value
 
 
 def seccion_localidades(cur):
-    n = 0
-    for e in overpass(Q_LOCALIDADES):
-        t = e.get("tags", {})
-        if "lat" not in e or not t.get("name"):
-            continue
-        cur.execute(SQL_LOC, (t["name"], t["place"], e["lat"], e["lon"], f"{e['type']}/{e['id']}"))
-        n += 1
+    n, mal = 0, 0
+    lats = [-55.5, -49, -44, -40, -36.5, -33, -30, -27, -24, -21.5]
+    lons = [-74, -68, -64, -60, -56, -53]
+    for i in range(len(lats) - 1):
+        for j in range(len(lons) - 1):
+            try:
+                els = overpass(q_loc(lats[i], lons[j], lats[i + 1], lons[j + 1]))
+            except Exception as e:  # noqa: BLE001
+                mal += 1
+                print("tile", i, j, e, file=sys.stderr)
+                continue
+            for e in els:
+                t = e.get("tags", {})
+                if "lat" not in e or not t.get("name"):
+                    continue
+                cur.execute(SQL_LOC, (t["name"], t["place"], e["lat"], e["lon"], f"{e['type']}/{e['id']}"))
+                n += 1
+            cur.connection.commit()
+    if mal and not n:
+        raise RuntimeError("ninguna cuadricula respondio")
     return n
 
 
