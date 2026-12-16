@@ -10,21 +10,21 @@ from db import abrir_corrida, cerrar_corrida, conectar
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 SQL = """insert into lineas_mt(nombre,tension_kv,coords,s,w,n,e,fuente,fuente_id) values (%s,%s,%s::jsonb,%s,%s,%s,%s,'osm',%s)
    on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,coords=excluded.coords,s=excluded.s,w=excluded.w,n=excluded.n,e=excluded.e"""
-PASO = 3.0
+PASO = 2.0
 
 
 def consulta(s, w, n, e):
-    q = (f'[out:json][timeout:120][bbox:{s},{w},{n},{e}];'
+    q = (f'[out:json][timeout:50][bbox:{s},{w},{n},{e}];'
          'way["power"="line"]["voltage"~"(^|;)(66|69)[0-9]{3}(;|$)"];out tags geom qt;')
-    for intento in range(3):
+    for intento in range(2):
         for url in OVERPASS:
             try:
-                r = requests.post(url, data={"data": q}, timeout=150, headers={"User-Agent": "sadi-agentes/1.0"})
+                r = requests.post(url, data={"data": q}, timeout=65, headers={"User-Agent": "sadi-agentes/1.0"})
                 if r.status_code == 200 and r.text.lstrip().startswith("{"):
                     return r.json().get("elements", [])
             except requests.RequestException:
                 pass
-        time.sleep(5 * (intento + 1))
+        time.sleep(3)
     return None
 
 
@@ -43,10 +43,17 @@ def main():
     total, fallidas, hechas = 0, [], 0
     t0 = time.time()
     try:
-        lat = -55.0
-        while lat < -21.5:
-            lon = -73.6
-            while lon < -53.5:
+        celdas = []
+        la = -55.0
+        while la < -21.5:
+            lo = -73.6
+            while lo < -53.5:
+                celdas.append((la, lo))
+                lo += PASO
+            la += PASO
+        celdas.sort(key=lambda c: (c[0] + 36) ** 2 + (c[1] + 62) ** 2)
+        for lat, lon in celdas:
+            if True:
                 if time.time() - t0 > 100 * 60:
                     raise TimeoutError("limite de tiempo")
                 s, w, n, e = lat, lon, lat + PASO, lon + PASO
@@ -65,8 +72,9 @@ def main():
                         total += 1
                     con.commit()
                 hechas += 1
-                lon += PASO
-            lat += PASO
+                cur.execute("update corridas set detalle = %s::jsonb where id = %s",
+                            (json.dumps({"progreso": hechas, "de": len(celdas), "lineas": total, "fallidas": len(fallidas)}), cid))
+                con.commit()
         cerrar_corrida(cur, cid, "ok", {"lineas": total, "cuadriculas": hechas, "fallidas": fallidas})
     except Exception as ex:  # noqa: BLE001
         con.rollback()
