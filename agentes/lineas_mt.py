@@ -32,6 +32,22 @@ def consulta(s, w, n, e):
     return None
 
 
+def traer(s, w, n, e, prof=0):
+    """Pide una celda; si Overpass falla, la parte en 4 y reintenta (hasta 2 niveles)."""
+    els = consulta(s, w, n, e)
+    if els is not None:
+        return els, []
+    if prof >= 2:
+        return [], [[s, w]]
+    ms, mw = (s + n) / 2, (w + e) / 2
+    out, malas = [], []
+    for a, b, c, d in ((s, w, ms, mw), (s, mw, ms, e), (ms, w, n, mw), (ms, mw, n, e)):
+        x, m = traer(a, b, c, d, prof + 1)
+        out += x
+        malas += m
+    return out, malas
+
+
 def kv(tags):
     try:
         return max(int(v) for v in re.findall(r"\d+", tags.get("voltage", ""))) / 1000
@@ -61,10 +77,9 @@ def main():
                 if time.time() - t0 > 100 * 60:
                     raise TimeoutError("limite de tiempo")
                 s, w, n, e = lat, lon, lat + PASO, lon + PASO
-                els = consulta(s, w, n, e)
-                if els is None:
-                    fallidas.append([s, w])
-                else:
+                els, malas = traer(s, w, n, e)
+                fallidas += malas
+                if True:
                     for el in els:
                         g = [[p["lat"], p["lon"]] for p in el.get("geometry", [])]
                         if len(g) < 2:
