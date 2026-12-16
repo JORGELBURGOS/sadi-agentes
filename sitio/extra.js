@@ -39,10 +39,6 @@ bq.addEventListener('keydown',e=>{
 });
 bres.addEventListener('mousedown',e=>{const d=e.target.closest('div[data-i]');if(d){e.preventDefault();ir(hits[+d.dataset.i])}});
 document.addEventListener('click',e=>{if(!e.target.closest('.srch'))bres.style.display='none'});
-$e('bgeo').onclick=()=>{
-  if(!navigator.geolocation){alert('Tu navegador no permite obtener la ubicación.');return}
-  navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],11);aqui(p.coords.latitude,p.coords.longitude)},()=>{alert('No pude obtener tu ubicación. Revisá el permiso del navegador.')},{timeout:10000});
-};
 // ---- enlace compartible
 let cur=null;
 function setHash(){if(!cur)return;try{history.replaceState(null,'','#p='+cur[0].toFixed(4)+','+cur[1].toFixed(4)+'&mw='+(REQ||0))}catch(e){}}
