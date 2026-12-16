@@ -10,8 +10,11 @@ export default async function handler(req, res) {
     if (!v.length) throw new Error("sin datos");
     const u = v[v.length - 1];
     const prom = Math.round(v.reduce((s, x) => s + x.demHoy, 0) / v.length);
+    const serie = d
+      .filter((x, i) => i % 6 === 0)
+      .map((x) => ({ h: String(x.fecha).slice(11, 16), hoy: x.demHoy || null, ayer: x.demAyer || null, prev: x.demPrevista || null }));
     res.setHeader("Cache-Control", "s-maxage=120");
-    res.status(200).json({ mw: u.demHoy, fecha: u.fecha, prom_dia: prom });
+    res.status(200).json({ mw: u.demHoy, fecha: u.fecha, prom_dia: prom, serie });
   } catch (e) {
     res.status(502).json({ error: String(e.message || e) });
   }
