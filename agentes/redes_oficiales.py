@@ -18,7 +18,8 @@ from db import abrir_corrida, cerrar_corrida, conectar
 csv.field_size_limit(sys.maxsize)
 H = {"User-Agent": "Mozilla/5.0 sadi-agentes/1.0"}
 CKAN = "https://datos.gob.ar/api/3/action/package_show?id="
-PAQS = ["energia-redes-distribucion-electrica", "energia-transporte-electrico-at-lineas"]
+PAQS = ["redes-de-distribucion-electrica-del-consejo-federal", "transporte-electrico-at-lineas", "distribucion-electrica-edenor",
+        "distribucion-electrica-edesur", "distribucion-electrica-edelap"]
 CELDA = 0.01  # grados (~1,1 km)
 SQL_L = """insert into lineas_mt(nombre,tension_kv,coords,s,w,n,e,fuente,fuente_id) values (%s,%s,%s::jsonb,%s,%s,%s,%s,%s,%s)
    on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,coords=excluded.coords,s=excluded.s,w=excluded.w,n=excluded.n,e=excluded.e"""
@@ -160,6 +161,10 @@ def main():
         for p, d in pk.items():
             for r in d["resources"]:
                 f = (r.get("format") or "").upper()
+                nm = r["name"].lower()
+                if p not in ("redes-de-distribucion-electrica-del-consejo-federal", "transporte-electrico-at-lineas") and \
+                        (not re.search(r"l[ií]neas|lineas", nm) or re.search(r"acometida|cabecera|subestaci", nm)):
+                    continue
                 if f in ("CSV", "SHP"):
                     grupos.setdefault((p, r["name"].strip().lower()), {})[f] = r
         # duplicados entre archivos: San Juan figura dos veces y Santa Fe tiene una version de 2017 y otra (EPE) de 2022
@@ -174,81 +179,90 @@ def main():
         resumen = []
         con.commit()
         for (p, _), fm in grupos.items():
-            r0 = fm.get("CSV") or fm.get("SHP")
-            nombre = r0["name"].strip()
-            es_at = p == "energia-transporte-electrico-at-lineas"
-            b, formato = None, None
-            for f in ("CSV", "SHP"):
-                if f in fm:
-                    b = bajar(fm[f]["url"])
-                    if b:
-                        formato = f
-                        break
-            if not b:
-                print("SIN COPIA", nombre[:70])
-                resumen.append({"n": nombre[:60], "estado": "sin copia"})
-                continue
             try:
-                con.close()
-            except Exception:  # noqa: BLE001
-                pass
-            con = conectar()  # la conexion se corta durante las descargas largas
-            cur = con.cursor()
-            tag = "AT nacional" if es_at else etiqueta(nombre)
-            fuente = "se_at" if es_at else "se_dist"
-            filas = filas_csv(b) if formato == "CSV" else filas_shp(b)
-            nl = nc = n_ok = n_mal = 0
-            trazos = {}  # (ti,tj) -> lista de polilineas codificadas (redes de menos de 30 kV)
-            lote = []
-            kvs = {}
-            for k, (ten, g, raw) in enumerate(filas):
-                kvv = kvnorm(ten)
-                ps = partes(g)
-                if not ps:
-                    n_mal += 1
+                r0 = fm.get("CSV") or fm.get("SHP")
+                nombre = r0["name"].strip()
+                es_at = p == "transporte-electrico-at-lineas"
+                b, formato = None, None
+                for f in ("CSV", "SHP"):
+                    if f in fm:
+                        b = bajar(fm[f]["url"])
+                        if b:
+                            formato = f
+                            break
+                if not b:
+                    print("SIN COPIA", nombre[:70])
+                    resumen.append({"n": nombre[:60], "estado": "sin copia"})
                     continue
-                for q, c in enumerate(ps):
-                    c = [[round(pt[1], 5), round(pt[0], 5)] for pt in c if len(pt) >= 2]
-                    if len(c) < 2 or not (-56 < c[0][0] < -21 and -74 < c[0][1] < -53):
+                try:
+                    con.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                con = conectar()  # la conexion se corta durante las descargas largas
+                cur = con.cursor()
+                tag = "AT nacional" if es_at else etiqueta(nombre)
+                fuente = "se_at" if es_at else "se_dist"
+                filas = filas_csv(b) if formato == "CSV" else filas_shp(b)
+                nl = nc = n_ok = n_mal = 0
+                trazos = {}  # (ti,tj) -> lista de polilineas codificadas (redes de menos de 30 kV)
+                lote = []
+                kvs = {}
+                for k, (ten, g, raw) in enumerate(filas):
+                    kvv = kvnorm(ten)
+                    ps = partes(g)
+                    if not ps:
                         n_mal += 1
                         continue
-                    n_ok += 1
-                    kvs[kvv] = kvs.get(kvv, 0) + 1
-                    if kvv is not None and kvv >= 30 and not (es_at and kvv >= 132):
-                        cs = simplificar(c)
-                        la = [pt[0] for pt in cs]
-                        lo = [pt[1] for pt in cs]
-                        nm = (raw.get("nombre") if isinstance(raw, dict) and es_at else None) or f"Línea {kvv:g} kV · {tag}"
-                        lote.append((str(nm)[:120], kvv, json.dumps(cs), min(la), min(lo), max(la), max(lo), fuente, f"{tag}|{k}|{q}"))
-                        nl += 1
-                    elif not es_at:
-                        codificar(trazos, c)
-                        for a, bb in zip(c, c[1:]):
-                            m = ((a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2)
-                            ij = (math.floor(m[0] / CELDA), math.floor(m[1] / CELDA))
-                            e = celdas.get(ij)
-                            L = km(a, bb)
-                            if e is None:
-                                celdas[ij] = [kvv or 0, L, tag]
-                            else:
-                                e[0] = max(e[0], kvv or 0)
-                                e[1] += L
-                        nc += 1
-                if len(lote) >= 1500:
+                    for q, c in enumerate(ps):
+                        c = [[round(pt[1], 5), round(pt[0], 5)] for pt in c if len(pt) >= 2]
+                        if len(c) < 2 or not (-56 < c[0][0] < -21 and -74 < c[0][1] < -53):
+                            n_mal += 1
+                            continue
+                        n_ok += 1
+                        kvs[kvv] = kvs.get(kvv, 0) + 1
+                        if kvv is not None and kvv >= 30 and not (es_at and kvv >= 132):
+                            cs = simplificar(c)
+                            la = [pt[0] for pt in cs]
+                            lo = [pt[1] for pt in cs]
+                            nm = (raw.get("nombre") if isinstance(raw, dict) and es_at else None) or f"Línea {kvv:g} kV · {tag}"
+                            lote.append((str(nm)[:120], kvv, json.dumps(cs), min(la), min(lo), max(la), max(lo), fuente, f"{tag}|{k}|{q}"))
+                            nl += 1
+                        elif not es_at:
+                            codificar(trazos, c)
+                            for a, bb in zip(c, c[1:]):
+                                m = ((a[0] + bb[0]) / 2, (a[1] + bb[1]) / 2)
+                                ij = (math.floor(m[0] / CELDA), math.floor(m[1] / CELDA))
+                                e = celdas.get(ij)
+                                L = km(a, bb)
+                                if e is None:
+                                    celdas[ij] = [kvv or 0, L, tag]
+                                else:
+                                    e[0] = max(e[0], kvv or 0)
+                                    e[1] += L
+                            nc += 1
+                    if len(lote) >= 1500:
+                        cur.executemany(SQL_L, lote)
+                        con.commit()
+                        lote = []
+                if lote:
                     cur.executemany(SQL_L, lote)
                     con.commit()
-                    lote = []
-            if lote:
-                cur.executemany(SQL_L, lote)
-                con.commit()
-            if trazos:
-                filas = [(ti, tj, tag, json.dumps(pl, separators=(",", ":"))) for (ti, tj), pl in trazos.items()]
-                for q in range(0, len(filas), 2000):
-                    cur.executemany("insert into red_trazos(i,j,src,k) values (%s,%s,%s,%s) on conflict (i,j,src) do update set k=excluded.k", filas[q:q + 2000])
-                    con.commit()
-            top = dict(sorted(kvs.items(), key=lambda a: -a[1])[:6])
-            print(f"OK {tag} [{formato}] tramos={n_ok} descartados={n_mal} lineas>=30kV={nl} menores={nc} tensiones={top}")
-            resumen.append({"n": tag, "f": formato, "tramos": n_ok, "malos": n_mal, "lineas_30kv": nl, "menores": nc})
+                if trazos:
+                    filas = [(ti, tj, tag, json.dumps(pl, separators=(",", ":"))) for (ti, tj), pl in trazos.items()]
+                    for q in range(0, len(filas), 2000):
+                        cur.executemany("insert into red_trazos(i,j,src,k) values (%s,%s,%s,%s) on conflict (i,j,src) do update set k=excluded.k", filas[q:q + 2000])
+                        con.commit()
+                top = dict(sorted(kvs.items(), key=lambda a: -a[1])[:6])
+                print(f"OK {tag} [{formato}] tramos={n_ok} descartados={n_mal} lineas>=30kV={nl} menores={nc} tensiones={top}")
+                resumen.append({"n": tag, "f": formato, "tramos": n_ok, "malos": n_mal, "lineas_30kv": nl, "menores": nc})
+            except Exception as ex:  # noqa: BLE001
+                print('FALLO', (r0['name'] if 'r0' in dir() else '?')[:70], type(ex).__name__, str(ex)[:150])
+                try:
+                    con.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                con = conectar()
+                cur = con.cursor()
         # celdas (reemplazo completo)
         print("celdas:", len(celdas))
         if not celdas:
