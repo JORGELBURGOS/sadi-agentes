@@ -11,7 +11,7 @@ function svg(serie){
   const vals=[];serie.forEach(p=>{[p.hoy,p.ayer,p.prev].forEach(v=>{if(v)vals.push(v)})});
   const mx=Math.max(PICO_RECORD,rv.firm,...vals)*1.04,mn=Math.min(...vals)*0.85;
   const X=i=>pl+(W-pl-pr)*i/(serie.length-1),Y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
-  const path=k=>{let d='',on=false;serie.forEach((p,i)=>{const v=p[k];if(v){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);on=true}else on=false});return d};
+  const path=k=>{let d='',on=false;serie.forEach((p,i)=>{const v=p[k];if(v){d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);on=true}});return d};
   const ticks=[0,6,12,18,24].map(h=>{const i=Math.min(serie.length-1,Math.round(h/24*(serie.length-1)));return '<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#5d6b78">'+h+'h</text>'}).join('');
   const yl=[Math.round(mn/5000)*5000,Math.round((mn+mx)/2/5000)*5000,Math.floor(mx/5000)*5000].filter(v=>v>mn&&v<mx).map(v=>'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#dde3e8" stroke-width="1"/><text x="'+(pl-4)+'" y="'+(Y(v)+3)+'" text-anchor="end" font-size="10" fill="#5d6b78">'+fmt(v/1000)+' GW</text>').join('');
   const hl=(v,col,t)=>'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+col+'" stroke-width="1.2" stroke-dasharray="4 3"/><text x="'+(W-pr)+'" y="'+(Y(v)-3)+'" text-anchor="end" font-size="10" fill="'+col+'">'+t+'</text>';
