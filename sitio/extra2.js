@@ -32,26 +32,6 @@ if(chip){chip.style.cursor='pointer';chip.setAttribute('role','button');chip.set
   chip.onclick=()=>pop.style.display==='block'?pop.style.display='none':abrir();
   chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.click()}}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.style.display='none'});
-// 2) comparar dos puntos
-let A=null;
-const _ph=panelHTML;
-panelHTML=function(c){return _ph(c)+'<div class="acts"><button type="button" id="bcmp">📌 Guardar para comparar</button></div><div id="cmp"></div>'};
-function snap(){const e=evalSim(CTX,REQ>0?REQ:0.001);return {n:(CTX.loc&&CTX.loc.km<=15?CTX.loc.n+' · ':'')+CTX.prov,xy:CTX.lat.toFixed(2)+', '+CTX.lon.toFixed(2),mw:REQ,f:e.f,red:e.red,en:e.en}}
-function tabla(){
-  const el=document.getElementById('cmp');if(!el)return;
-  if(!A||!CTX||REQ<=0){el.innerHTML='';return}
-  const B=snap();
-  const col=(s,t)=>'<td style="vertical-align:top;padding:4px;width:50%"><div style="font-size:11px;color:var(--mut)">'+t+'</div><b style="font-size:12px">'+s.n+'</b><div style="color:'+s.f.col+';font-weight:700;margin:3px 0">'+ICO(s.f.col)+s.f.t+'</div><div style="font-size:11px"><b>Red:</b> '+s.red.tit+'</div><div style="font-size:11px"><b>Energía:</b> '+s.en.tit+'</div></td>';
-  el.innerHTML='<div style="border:1px solid var(--line);border-radius:8px;margin-top:8px;padding:4px"><table style="width:100%;border-collapse:collapse"><tr>'+col(A,'Punto A (guardado)')+col(B,'Punto B (este)')+'</tr></table><button type="button" id="cmpx" style="margin:2px 4px;font-size:11px">Quitar comparación</button></div>';
-  document.getElementById('cmpx').onclick=()=>{A=null;tabla()};
-}
-document.addEventListener('click',e=>{
-  if(e.target.id==='bcmp'&&CTX){A=snap();tabla();const m=document.getElementById('bcmp');m.textContent='✔ Guardado: tocá otro punto';}
-});
-const _us=updateSim;
-updateSim=function(){_us();tabla()};
-const _aq=aqui;
-aqui=function(lat,lon){const p=_aq(lat,lon);return p};
 // 3) aviso sobre redes chicas
 const n=document.getElementById('mtn');
 if(n){const lab=n.closest('label');if(lab)lab.title='OpenStreetMap casi no tiene mapeadas las redes chicas de Argentina: la capa muestra lo poco que hay.'}

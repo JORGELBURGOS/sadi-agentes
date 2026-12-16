@@ -74,7 +74,7 @@ async function boot(){
       LINES.forEach(l=>L.polyline(l,{color:'#e11d48',weight:2.5,dashArray:'6 5',opacity:.85}).bindTooltip('Troncal 500 kV (esquema)').addTo(lineLayer));
     }
     REAL=real.length>0;
-    fetch('/api/localidades').then(x=>x.json()).then(l=>{LOCS=l.map(a=>({nombre:a[0],lat:a[1],lon:a[2]}))}).catch(()=>{});
+    fetch('/api/localidades').then(x=>x.json()).then(l=>{LOCS=l.map(a=>({nombre:a[0],lat:a[1],lon:a[2],pob:a[3]||0}))}).catch(()=>{});
     data=SAMPLE.slice();sampleNote();render();
   }catch(e){note('<b>No pude leer la base:</b> '+e.message)}
 }
