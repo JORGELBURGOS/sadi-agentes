@@ -40,10 +40,13 @@ def get(url, tries=3, **kw):
 
 def bajar(url):
     for y in ("2026", "2025", "2024", "2023"):
+        t0 = time.time()
         try:
-            return get(f"https://web.archive.org/web/{y}id_/{url}").content
-        except Exception:  # noqa: BLE001
-            pass
+            b = get(f"https://web.archive.org/web/{y}id_/{url}", 2).content
+            print(f"  bajado {y} {len(b)} B en {time.time() - t0:.0f}s", flush=True)
+            return b
+        except Exception as ex:  # noqa: BLE001
+            print(f"  sin copia {y}: {type(ex).__name__} {str(ex)[:80]} ({time.time() - t0:.0f}s)", flush=True)
     return None
 
 
@@ -183,6 +186,7 @@ def main():
                 r0 = fm.get("CSV") or fm.get("SHP")
                 nombre = r0["name"].strip()
                 es_at = p == "transporte-electrico-at-lineas"
+                print("-> recurso:", nombre[:70], flush=True)
                 b, formato = None, None
                 for f in ("CSV", "SHP"):
                     if f in fm:
