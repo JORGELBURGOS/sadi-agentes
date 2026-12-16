@@ -64,16 +64,6 @@ document.addEventListener('click',e=>{
     w.document.close();
   }
 });
-// ---- restaurar desde el enlace
-const m=/#p=(-?[\d.]+),(-?[\d.]+)(?:&mw=([\d.]+))?/.exec(location.hash);
-if(m){
-  const lat=+m[1],lon=+m[2],mw=m[3]!=null?+m[3]:null;let n=0;
-  const t=setInterval(()=>{
-    n++;
-    if((data.length&&GEO.features.length&&LOCS.length)||n>80){
-      clearInterval(t);if(mw!=null)REQ=mw;
-      map.setView([lat,lon],10);aqui(lat,lon);
-    }
-  },300);
-}
+// ---- al recargar siempre arranca limpio: sin punto, sin zoom, capa de calles
+try{history.replaceState(null,'',location.pathname+location.search)}catch(x){}
 })();
