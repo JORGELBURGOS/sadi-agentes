@@ -72,6 +72,9 @@ def main():
                 lo += PASO
             la += PASO
         celdas.sort(key=lambda c: (c[0] + 36) ** 2 + (c[1] + 62) ** 2)
+        cur.execute("select s, w from lineas_mt_celdas")
+        hechas_antes = {(a, b) for a, b in cur.fetchall()}
+        celdas = [c for c in celdas if c not in hechas_antes]
         for lat, lon in celdas:
             if True:
                 if time.time() - t0 > 100 * 60:
@@ -79,6 +82,8 @@ def main():
                 s, w, n, e = lat, lon, lat + PASO, lon + PASO
                 els, malas = traer(s, w, n, e)
                 fallidas += malas
+                if not malas:
+                    cur.execute("insert into lineas_mt_celdas(s, w) values (%s, %s) on conflict do nothing", (s, w))
                 if True:
                     for el in els:
                         g = [[p["lat"], p["lon"]] for p in el.get("geometry", [])]

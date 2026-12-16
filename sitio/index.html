@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SADI · Generación eléctrica Argentina</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+  <div class="mapwrap"><div id="map" style="height:100%"></div>
+    <div id="legend"><details open><summary>Leyenda</summary>
+      <div class="li"><span class="ln" style="border-color:#e11d48"></span>Línea 500 kV</div>
+      <div class="li"><span class="ln" style="border-color:#f97316"></span>Línea 330 kV</div>
+      <div class="li"><span class="ln" style="border-color:#a855f7"></span>Línea 220 kV</div>
+      <div class="li"><span class="ln" style="border-color:#0ea5e9"></span>Línea 132 kV</div>
+      <div class="li"><span class="ln" style="border-color:#14b8a6"></span>Línea 66 kV (capa opcional)</div>
+      <div class="li"><span class="dt" style="background:#2a78c2"></span><span class="dt" style="background:#d9622b"></span><span class="dt" style="background:#8b5cc7"></span><span class="dt" style="background:#1aa39a"></span><span class="dt" style="background:#c99a0a"></span>Centrales (el tamaño = MW)</div>
+      <div class="li"><span class="dq"></span>Central sin potencia informada</div>
+      <div class="li">📍 Punto elegido · círculo = 100 km</div>
+    </details><div id="legprov"></div></div>
+  </div>
+  <aside>
+    <div class="hd"><h1>Generación eléctrica – SADI</h1><div class="chip" id="demreal"></div></div>
+    <div class="srch"><input type="search" id="bq" placeholder="Buscar pueblo, provincia o central…" autocomplete="off"><button type="button" id="bgeo" title="Usar mi ubicación">📍</button><div id="bres"></div></div>
+    <div id="here" class="here"><div class="hint"><b>Tocá cualquier punto del mapa</b> y te digo si hay energía en la zona y si hay red para llevarla.</div></div>
+
+    <details class="sec" open><summary>Centrales y filtros</summary>
+      <div class="tot" id="tot">–</div>
+      <div class="sub" id="totsub">MW visibles</div>
+      <div id="types"></div>
+      <div style="margin-top:10px"><input type="search" id="q" placeholder="Buscar central: Yacyretá, Atucha, Cauchari…"></div>
+    </details>
+
+    <details class="sec"><summary>Capas del mapa</summary>
+      <label class="row"><input type="checkbox" id="chLines" checked><span class="n">Líneas de alta tensión (≥132 kV)</span></label>
+      <label class="row"><input type="checkbox" id="chSub"><span class="n">Subestaciones</span></label>
+      <label class="row"><input type="checkbox" id="chPlants" checked><span class="n">Centrales</span></label>
+      <label class="row"><input type="checkbox" id="chProv" ><span class="n">Colorear provincias por MW visibles</span></label>
+      <label class="row"><input type="checkbox" id="chGrid"><span class="n">Oferta por zona (celdas)</span></label>
+      <div id="gridCtl" style="display:none"><select id="cell"><option value="0.5">Celdas de ~55 km</option><option value="1" selected>Celdas de ~110 km</option><option value="2">Celdas de ~220 km</option></select></div>
+      <label class="row"><input type="checkbox" id="chRelieve"><span class="n">Relieve sombreado (cordillera y sierras)</span></label>
+      <label class="row"><input type="checkbox" id="chRed"><span class="n">Imagen de red de OpenInfraMap (no se puede tocar)</span></label>
+    </details>
+
+    <details class="sec"><summary>Mapa base</summary>
+      <select id="base">
+        <option value="calles">Calles (OpenStreetMap)</option>
+        <option value="topo">Topográfico (curvas de nivel)</option>
+        <option value="sat">Satélite</option>
+        <option value="claro">Claro (minimalista)</option>
+        <option value="oscuro">Oscuro</option>
+        <option value="ninguno">Sin mapa base</option>
+      </select>
+    </details>
+
+    <details class="sec"><summary>Datos y fuentes</summary>
+      <div class="note" id="srcnote" style="margin-top:4px"></div>
+      <div style="margin-top:10px"><label class="btn">Cargar CSV / SHP (.zip)<input type="file" id="file" accept=".csv,.txt,.zip,.geojson,.json" hidden></label>
+      <button id="reset" style="margin-left:6px">Volver a la base</button></div>
+      <div class="note" id="tilenote" style="display:none"></div>
+    </details>
+  </aside>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js"></script>
+<script src="/app.js"></script>
+<script src="/panel.js"></script>
+<script src="/main.js"></script>
+<script src="/extra.js"></script>
+<script src="/mt.js"></script>
+<script src="/estado.js"></script>
+</body>
+</html>
