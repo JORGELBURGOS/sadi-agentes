@@ -19,7 +19,7 @@ Q_SUBESTACIONES = f"""[out:json][timeout:300];{AREA}
 Q_LINEAS = f"""[out:json][timeout:300];{AREA}
 (way["power"="line"]["voltage"~"(^|;)(132|220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags geom qt;"""
 Q_LOCALIDADES = f"""[out:json][timeout:300];{AREA}
-(node["place"~"^(city|town|village)$"](area.a););out tags;"""
+(node["place"~"^(city|town|village)$"](area.a););out body;"""
 
 
 def overpass(q):
