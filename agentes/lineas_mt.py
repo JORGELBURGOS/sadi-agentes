@@ -13,17 +13,21 @@ SQL = """insert into lineas_mt(nombre,tension_kv,coords,s,w,n,e,fuente,fuente_id
 PASO = 2.0
 
 
+ERR = []
+
+
 def consulta(s, w, n, e):
     q = (f'[out:json][timeout:50][bbox:{s},{w},{n},{e}];'
-         'way["power"="line"]["voltage"~"(^|;)(66|69)[0-9]{{3}}(;|$)"];out tags geom qt;')
+         'way["power"="line"]["voltage"~"(^|;)(66|69)[0-9]{3}(;|$)"];out tags geom qt;')
     for intento in range(2):
         for url in OVERPASS:
             try:
                 r = requests.post(url, data={"data": q}, timeout=65, headers={"User-Agent": "sadi-agentes/1.0"})
                 if r.status_code == 200 and r.text.lstrip().startswith("{"):
                     return r.json().get("elements", [])
-            except requests.RequestException:
-                pass
+                ERR.append(f"{url[8:24]} {r.status_code} {r.text[:80]!r}")
+            except requests.RequestException as ex:
+                ERR.append(f"{url[8:24]} {type(ex).__name__}")
         time.sleep(3)
     return None
 
@@ -73,7 +77,7 @@ def main():
                     con.commit()
                 hechas += 1
                 cur.execute("update corridas set detalle = %s::jsonb where id = %s",
-                            (json.dumps({"progreso": hechas, "de": len(celdas), "lineas": total, "fallidas": len(fallidas)}), cid))
+                            (json.dumps({"progreso": hechas, "de": len(celdas), "lineas": total, "fallidas": len(fallidas), "err": ERR[-4:]}), cid))
                 con.commit()
         cerrar_corrida(cur, cid, "ok", {"lineas": total, "cuadriculas": hechas, "fallidas": fallidas})
     except Exception as ex:  # noqa: BLE001
