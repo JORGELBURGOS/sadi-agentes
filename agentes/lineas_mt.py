@@ -15,7 +15,7 @@ PASO = 2.0
 
 def consulta(s, w, n, e):
     q = (f'[out:json][timeout:50][bbox:{s},{w},{n},{e}];'
-         'way["power"="line"]["voltage"~"(^|;)(66|69)[0-9]{3}(;|$)"];out tags geom qt;')
+         'way["power"="line"]["voltage"~"(^|;)(66|69)[0-9]{{3}}(;|$)"];out tags geom qt;')
     for intento in range(2):
         for url in OVERPASS:
             try:
