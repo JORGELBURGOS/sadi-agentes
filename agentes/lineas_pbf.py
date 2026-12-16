@@ -31,10 +31,6 @@ def simplificar(c):
 
 
 def main():
-    con = conectar()
-    cur = con.cursor()
-    cid = abrir_corrida(cur, "lineas_pbf")
-    con.commit()
     try:
         with requests.get(URL, stream=True, timeout=120, headers={"User-Agent": "sadi-agentes/1.0"}) as r:
             r.raise_for_status()
@@ -45,6 +41,10 @@ def main():
                         "w/power=line", "w/power=minor_line"], check=True)
         subprocess.run(["osmium", "export", "-f", "geojsonseq", "-u", "type_id", "--geometry-types=linestring",
                         "-o", "lineas.geojsonseq", "--overwrite", "lineas.osm.pbf"], check=True)
+        con = conectar()  # recien ahora: durante la descarga la conexion se cortaba por inactividad
+        cur = con.cursor()
+        cid = abrir_corrida(cur, "lineas_pbf")
+        con.commit()
         lote, total, omit = [], 0, 0
         with open("lineas.geojsonseq", encoding="utf-8") as f:
             for linea in f:
@@ -79,9 +79,15 @@ def main():
         con.commit()
         cerrar_corrida(cur, cid, "ok", {"lineas": total, "omitidas_132kv": omit})
     except Exception as e:  # noqa: BLE001
-        con.rollback()
-        cerrar_corrida(cur, cid, "error", {"error": str(e)[:300]})
-        con.commit()
+        try:
+            con2 = conectar()
+            c2 = con2.cursor()
+            i2 = abrir_corrida(c2, "lineas_pbf")
+            cerrar_corrida(c2, i2, "error", {"error": str(e)[:300]})
+            con2.commit()
+        except Exception:  # noqa: BLE001
+            pass
+        print("ERROR", e)
         sys.exit(1)
     con.commit()
 
