@@ -5,7 +5,7 @@ const FIRM={H:.5,T:.85,N:.9,E:.3,S:.25};
 let SAMPLE=[], LINES=[], data=[], active=new Set(Object.keys(TYPES)), query='', provMW={};
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('es-AR');
-const rad=mw=>3.5+Math.sqrt(Math.max(mw,1))*0.42;
+const rad=mw=>3+Math.sqrt(Math.max(mw,1))*0.17;
 const norm=s=>(s||'').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 
 const map=L.map('map',{zoomSnap:.25,minZoom:3,maxZoom:18}).setView([-38,-65],4);

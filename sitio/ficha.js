@@ -1,17 +1,41 @@
 // ---- Ficha del lugar: OFERTA, DEMANDA y COBERTURA, con la confiabilidad de cada dato
 (function(){
 const st=document.createElement('style');
-st.textContent='@media(min-width:761px){.card{width:440px}}'
-+'.here h3{font-size:13px;margin:14px 0 5px;padding-top:9px;border-top:2px solid var(--line);display:flex;align-items:center;gap:6px;color:var(--ink)}'
-+'.here h3 .nb{display:inline-flex;width:20px;height:20px;border-radius:50%;color:#fff;font-size:11px;align-items:center;justify-content:center}'
-+'.here table.t{width:100%;border-collapse:collapse;font-size:12px;margin:3px 0}'
-+'.here table.t th{font-weight:600;color:var(--mut);text-align:left;font-size:11px;padding:2px 3px;border-bottom:1px solid var(--line)}'
-+'.here table.t td{padding:3px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;color:var(--ink)}'
-+'.here table.t th.n,.here table.t td.n{text-align:right;white-space:nowrap}'
-+'.here .kv{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12px;margin:3px 0}.here .kv span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums}'
-+'.here .sb{font-size:11px;color:var(--mut);margin:6px 0 2px;font-weight:600}'
-+'.here .al{font-size:12px;border-left:3px solid #b45309;background:#fef3c722;padding:4px 8px;margin:6px 0}'
-+'.here ul.cf{margin:4px 0;padding-left:16px;font-size:12px}.here ul.cf li{margin:3px 0}';
+st.textContent=`
+html,body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.mapwrap{padding-left:580px}
+#result{position:absolute!important;left:0;top:0;bottom:0;width:580px!important;max-height:none!important;border-radius:0!important;border:0!important;border-right:1px solid #d6dde3!important;box-shadow:none!important;padding:0!important;background:#fff;display:block!important;overflow:auto;z-index:1000}
+#result .ctop,#result #sheetH,#tip{display:none!important}
+#result .here{padding:22px 26px 30px!important}
+#result .hint{display:block!important;border:0;background:none;padding:0;font-size:15px;line-height:1.55;color:#3b4752}
+#result .hint b{font-size:22px;display:block;margin-bottom:10px;color:#111}
+#legend{left:594px!important}#layers{left:594px!important}
+.here .pt{font-size:26px;font-weight:700;line-height:1.15;margin:0}.here .pt span{font-size:14px;font-weight:400;color:#5d6b78}
+.here .sub{font-size:13px;color:#5d6b78;margin:4px 0 14px!important}
+.ver{border-left:6px solid;border-radius:8px;padding:12px 16px;margin:0 0 14px}
+.ver .vt{font-size:20px;font-weight:700;line-height:1.2}.ver .vd{font-size:14px;margin-top:4px;color:#2b3640}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.tile{display:block;text-align:left;background:#fff;border:1px solid #d6dde3;border-top:5px solid;border-radius:10px;padding:10px 12px 11px;cursor:pointer;font:inherit;color:#111}
+.tile:hover{border-color:#8fa0ad}.tile.on{background:#f3f7fb;box-shadow:0 0 0 2px #2a78c2 inset}
+.tile .tl{font-size:11px;font-weight:700;letter-spacing:.06em;color:#5d6b78}
+.tile .tn{font-size:24px;font-weight:700;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.tile .tu{font-size:12px;color:#3b4752;line-height:1.3;min-height:32px}
+.tile .ts{font-size:12px;font-weight:600;margin-top:6px;line-height:1.25}
+.pane{border-top:2px solid #d6dde3;margin-top:8px;padding-top:6px}
+.lead{border-left:4px solid;padding:6px 12px;margin:8px 0 10px;font-size:14px;line-height:1.45;background:#f7f9fb;border-radius:0 6px 6px 0}
+.here table.t{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+.here table.t th{font-weight:600;color:#5d6b78;text-align:left;font-size:11.5px;padding:4px 6px;border-bottom:2px solid #d6dde3}
+.here table.t td{padding:6px;border-bottom:1px solid #e6ebef;vertical-align:top;text-align:left;color:#111}
+.here table.t th.n,.here table.t td.n{text-align:right;white-space:nowrap}
+.here .kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:13px;margin:4px 0 8px;padding:6px 0;border-top:1px solid #e6ebef}.here .kv span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.here .sb{font-size:12px;color:#2b3640;margin:14px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.here .cn{font-size:12px;color:#5d6b78;line-height:1.45}
+.here .al{font-size:13px;border-left:4px solid #b45309;background:#fff7ed;padding:8px 12px;margin:8px 0;line-height:1.45}
+.here ul.cf{margin:6px 0;padding-left:18px;font-size:13px}.here ul.cf li{margin:5px 0;line-height:1.45}
+.here details.conf{margin-top:18px;border-top:2px solid #d6dde3;padding-top:8px}.here details.conf summary{font-size:14px;font-weight:700;cursor:pointer;color:#111}
+.here .acts{margin-top:16px}.here .fine{font-size:11.5px;color:#5d6b78;margin-top:12px}
+.leaflet-container{background:#eef2f5}
+`;
 document.head.appendChild(st);
 
 const TG=(t,c,b)=>'<span style="display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;background:'+b+';color:'+c+'">'+t+'</span>';
@@ -54,9 +78,9 @@ function G(c){
 }
 
 // ---------- 1) OFERTA
-function oferta(c,g){
+function oferta(c,g,e){
   const rv=reservaNacional();
-  let h='<h3><b class="nb" style="background:#2a78c2">1</b>Oferta · qué energía hay cerca</h3>';
+  let h='<div class="lead" style="border-color:'+e.en.col+'"><b>'+e.en.tit+'</b><br>'+e.en.det+'</div>';
   h+='<div class="sb">Potencia de las centrales alrededor del punto'+T.o+'</div><table class="t"><tr><th>Radio</th><th class="n">Centrales</th><th class="n">Instalada</th><th class="n">Firme</th></tr>';
   g.rad.forEach(r=>{h+='<tr><td>hasta '+r.k+' km</td><td class="n">'+r.n+(r.sm?' <small>('+r.sm+' sin MW)</small>':'')+'</td><td class="n">'+mwf(r.mw)+' MW</td><td class="n">'+mwf(r.firm)+' MW</td></tr>'});
   h+='</table><div class="cn" style="margin-top:2px">Firme = potencia × disponibilidad típica (térmica 85%, nuclear 90%, hidro 50%, eólica 30%, solar 25%)'+T.e+'. «Sin MW»: la central existe pero el mapa no informa su potencia, así que no suma.</div>';
@@ -83,7 +107,7 @@ function oferta(c,g){
 function demanda(c,g,X){
   const totPob=(DEM.reduce((s,x)=>s+Number(x.poblacion_millones),0)*1e6)||46e6;
   const ppNow=NAT/totPob,ppPico=PICO_RECORD/totPob;
-  let h='<h3><b class="nb" style="background:#64748b">2</b>Demanda · cuánto se consume</h3>';
+  let h='';
   h+='<div class="sb">País</div><div class="kv">'
     +kvr('Demanda ahora',fmt(NAT)+' MW',LIVE?T.r:T.e)
     +kvr('Promedio de hoy',LIVE&&LIVE.prom_dia?fmt(LIVE.prom_dia)+' MW':'s/d',LIVE&&LIVE.prom_dia?T.r:'')
@@ -110,11 +134,11 @@ function demanda(c,g,X){
 }
 
 // ---------- 3) COBERTURA
-function cobertura(c,g,X){
+function cobertura(c,g,X,e){
   const dm=Math.min(g.subs[0]?g.subs[0].km:1e9,g.lines[0]?g.lines[0].km:1e9);
   const kvN=(g.subs[0]&&(!g.lines[0]||g.subs[0].km<=g.lines[0].km)?kvn(g.subs[0].s.tension_kv):(g.lines[0]?kvn(g.lines[0].x.tension_kv):0))||132;
   const cap=capMinOf(kvN);
-  let h='<h3><b class="nb" style="background:#15803d">3</b>Cobertura · red y posibilidad de servicio</h3>';
+  let h='<div class="lead" style="border-color:'+e.red.col+'"><b>'+e.red.tit+'</b><br>'+e.red.det+'</div>';
   h+='<div class="sb">Subestaciones de 132 kV o más más cercanas'+T.o+'</div>';
   h+=g.subs.length?'<table class="t"><tr><th>Subestación</th><th class="n">Tensión</th><th class="n">Dist.</th></tr>'+g.subs.map(s=>'<tr><td>'+(s.s.nombre||'sin nombre')+'</td><td class="n">'+kvt(s.s.tension_kv)+'</td><td class="n">'+(s.km<10?s.km.toFixed(1):Math.round(s.km))+' km</td></tr>').join('')+'</table>':'<div class="al">No hay subestaciones cargadas.</div>';
   h+='<div class="sb">Líneas de 132 kV o más más cercanas'+T.o+'</div>';
@@ -148,7 +172,7 @@ function cobertura(c,g,X){
 function confianza(c,g){
   const conMW=data.filter(d=>d.mw>0).length,pct=data.length?Math.round(100*conMW/data.length):0;
   const fr=document.getElementById('demreal');
-  let h='<h3><b class="nb" style="background:#475569">!</b>Qué tan seguro es esto</h3><ul class="cf">'
+  let h='<ul class="cf">'
    +'<li><b>Red ≥132 kV</b>'+T.o+': '+LREAL.length+' tramos y '+SUBS.length+' subestaciones de OpenStreetMap. Puede faltar algún tramo; la geometría es confiable, la completitud no.</li>'
    +'<li><b>Capacidad de las líneas</b>'+T.t+': valor típico por nivel de tensión. <u>No sé</u> cuánta carga lleva hoy cada línea ni cuánto margen real queda.</li>'
    +'<li><b>Potencia de centrales</b>'+T.o+': '+conMW+' de '+data.length+' ('+pct+'%) informan MW. El total oficial es '+fmt(INST_OFICIAL)+' MW'+T.r+'; lo cargado no lo reemplaza.</li>'
@@ -159,25 +183,45 @@ function confianza(c,g){
   return h;
 }
 
+let TAB='o';
+function tiles(c,g,X,e){
+  const r100=g.rad[2],kvN=(g.subs[0]&&(!g.lines[0]||g.subs[0].km<=g.lines[0].km)?kvn(g.subs[0].s.tension_kv):(g.lines[0]?kvn(g.lines[0].x.tension_kv):0))||132;
+  const dm=Math.min(g.subs[0]?g.subs[0].km:1e9,g.lines[0]?g.lines[0].km:1e9);
+  const totPob=(DEM.reduce((s,x)=>s+Number(x.poblacion_millones),0)*1e6)||46e6;
+  const pob25=g.locs.filter(x=>x.km<=25&&x.l.pob>0).reduce((s,x)=>s+x.l.pob,0),zon=pob25*NAT/totPob;
+  const rv=reservaNacional();
+  const tile=(k,t,n,u,s,col)=>'<button type="button" class="tile'+(TAB===k?' on':'')+'" data-t="'+k+'" style="border-top-color:'+col+'"><div class="tl">'+t+'</div><div class="tn">'+n+'</div><div class="tu">'+u+'</div><div class="ts" style="color:'+col+'">'+s+'</div></button>';
+  return '<div class="tiles">'
+   +tile('o','OFERTA',mwf(r100.firm)+' MW','de generación firme a 100 km ('+r100.n+' centrales'+(r100.sm?', '+r100.sm+' sin MW':'')+')',ICO(e.en.col)+e.en.tit.replace(/^Sí: /,''),e.en.col)
+   +tile('d','DEMANDA',pob25>0?mwf(zon)+' MW':'s/d',pob25>0?'consumo estimado de la zona (≤25 km, '+fmt(pob25)+' hab.)':'sin habitantes informados cerca','País ahora: '+fmt(NAT)+' MW'+(X>0&&zon>0?' · tu pedido = '+(X/zon>=10?fmt(X/zon):(X/zon).toLocaleString('es-AR',{maximumFractionDigits:1}))+'× la zona':''),'#475569')
+   +tile('c','COBERTURA',dm>=1e9?'sin red':fmt(kvN)+' kV','red de 132 kV o más más cercana, a '+(dm>=1e9?'—':(dm<10?dm.toFixed(1):Math.round(dm)))+' km',ICO(e.red.col)+e.red.tit,e.red.col)
+   +'</div>';
+}
 function cuerpo(){
   if(!CTX)return '';
-  const g=G(CTX),X=REQ>0?REQ:0;
-  return simHTML()+oferta(CTX,g)+demanda(CTX,g,X)+cobertura(CTX,g,X)+confianza(CTX,g);
+  const g=G(CTX),X=REQ>0?REQ:0,e=evalSim(CTX,X||0.001);
+  const ver=X>0?'<div class="ver" style="border-color:'+e.f.col+';background:'+e.f.col+'12"><div class="vt" style="color:'+e.f.col+'">'+ICO(e.f.col)+e.f.t+'</div><div class="vd">'+e.f.d+'</div></div>':'<div class="ver" style="border-color:#94a3b8"><div class="vt">Ingresá cuántos MW querés conectar (arriba)</div></div>';
+  const pane=TAB==='o'?oferta(CTX,g,e):TAB==='d'?demanda(CTX,g,X):cobertura(CTX,g,X,e);
+  return ver+tiles(CTX,g,X,e)+'<div class="pane">'+pane+'</div><details class="conf"><summary>Qué tan seguro es esto</summary>'+confianza(CTX,g)+'</details>';
 }
+document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('.tile');if(t&&CTX){TAB=t.dataset.t;updateSim()}});
 
 panelHTML=function(c){
   const g=G(c),l=g.loc1;
   const cerca=l&&l.km<=15;
   const titulo=cerca?l.l.nombre+' <span>· '+c.prov+'</span>':c.prov+(l?' <span>· cerca de '+l.l.nombre+' (a '+Math.round(l.km)+' km)</span>':'');
   return '<div class="pt">'+titulo+'</div>'
-   +'<div class="sub" style="margin:0 0 6px">'+c.lat.toFixed(4)+', '+c.lon.toFixed(4)+' · <span id="elev">altitud: consultando…</span>'+(cerca&&l.l.pob?' · '+fmt(l.l.pob)+' hab.':'')+'</div>'
+   +'<div class="sub">'+c.lat.toFixed(4)+', '+c.lon.toFixed(4)+' · <span id="elev">altitud: consultando…</span>'+(cerca&&l.l.pob?' · '+fmt(l.l.pob)+' hab.':'')+'</div>'
    +'<div class="req"><input id="reqin" type="number" value="'+REQ+'"><span id="simeq"></span></div>'
    +'<div id="fbody">'+cuerpo()+'</div>'
-   +'<div class="acts" style="margin-top:12px"><button type="button" id="bshare">🔗 Copiar enlace</button><button type="button" id="bprint">🖨 Exportar ficha</button><span id="bmsg" class="cn"></span></div>'
+   +'<div class="acts"><button type="button" id="bshare">🔗 Copiar enlace</button><button type="button" id="bprint">🖨 Exportar ficha</button><span id="bmsg" class="cn"></span></div>'
    +'<div class="fine">Etiquetas: <b>real</b> = dato publicado por la fuente oficial; <b>OSM</b> = mapa colaborativo, puede estar incompleto; <b>típico</b> y <b>estimado</b> = cálculo propio, no medición. Es una orientación previa, no un estudio de factibilidad.</div>';
 };
 updateSim=function(){const e=document.getElementById('fbody');if(e)e.innerHTML=cuerpo();const h=document.getElementById('simeq');if(h)h.textContent=REQ>0?'≈ '+fmt(REQ*1000)+' casas':''};
 
+{const h=document.getElementById('here');if(h&&!CTX)h.innerHTML='<div class="hint"><b>Elegí un lugar</b>Buscá un pueblo arriba o tocá el mapa. Te muestro tres cosas de ese punto:<br><br><b style="font-size:15px;display:inline">1. Oferta</b> · qué centrales y cuánta energía hay cerca.<br><b style="font-size:15px;display:inline">2. Demanda</b> · cuánto se consume en la zona y en el país.<br><b style="font-size:15px;display:inline">3. Cobertura</b> · qué red llega y si aguanta los MW que pusiste arriba.<br><br>Cada dato dice si es real, estimado o si no hay dato.</div>'}
+try{document.getElementById('base').value='claro';setBase('claro')}catch(e){}
+setTimeout(()=>map.invalidateSize(),300);
 // redes chicas del entorno (OSM) y ficha abierta por defecto
 const _aq=aqui;
 aqui=function(lat,lon){

@@ -35,7 +35,7 @@ aqui=function(lat,lon){
 const grp=L.layerGroup();let lista=[];
 const ref=document.getElementById('chPlants');
 const lab=document.createElement('label');lab.className='row';
-lab.innerHTML='<input type="checkbox" id="chSC" checked><span class="n">Marcar centrales sin conexión cargada <small id="scn" style="color:var(--mut)"></small></span>';
+lab.innerHTML='<input type="checkbox" id="chSC"><span class="n">Marcar centrales sin conexión cargada <small id="scn" style="color:var(--mut)"></small></span>';
 if(ref)ref.closest('label').insertAdjacentElement('afterend',lab);
 document.getElementById('chSC').onchange=function(){this.checked?grp.addTo(map):map.removeLayer(grp)};
 const sec=[...document.querySelectorAll('details.sec')].find(d=>/Datos y fuentes/.test(d.textContent));

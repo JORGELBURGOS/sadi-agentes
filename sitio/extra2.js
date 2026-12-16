@@ -1,4 +1,4 @@
-// ---- Demanda del día (gráfico), comparar dos puntos y aviso de redes chicas
+// ---- Demanda del día (gráfico) y aviso de redes chicas
 (function(){
 // 1) gráfico de demanda del día, al tocar el chip
 const chip=document.getElementById('demreal');
@@ -32,7 +32,7 @@ if(chip){chip.style.cursor='pointer';chip.setAttribute('role','button');chip.set
   chip.onclick=()=>pop.style.display==='block'?pop.style.display='none':abrir();
   chip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.click()}}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.style.display='none'});
-// 3) aviso sobre redes chicas
+// 2) aviso sobre redes chicas
 const n=document.getElementById('mtn');
 if(n){const lab=n.closest('label');if(lab)lab.title='OpenStreetMap casi no tiene mapeadas las redes chicas de Argentina: la capa muestra lo poco que hay.'}
 })();
