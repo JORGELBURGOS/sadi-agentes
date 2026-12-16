@@ -2,8 +2,6 @@ name: Lineas 66 kV
 on:
   push:
     paths: ["agentes/lineas_mt.py", ".github/workflows/lineas_mt.yml"]
-  schedule:
-    - cron: "30 5,11,17,23 * * *"
   workflow_dispatch: {}
 jobs:
   mt:

@@ -1,0 +1,19 @@
+name: Redes chicas (Geofabrik)
+on:
+  push:
+    paths: ["agentes/lineas_pbf.py", ".github/workflows/lineas_pbf.yml"]
+  schedule:
+    - cron: "40 6 * * 1"
+  workflow_dispatch: {}
+jobs:
+  pbf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - run: pip install -r requirements.txt
+      - run: python agentes/lineas_pbf.py
+        env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
