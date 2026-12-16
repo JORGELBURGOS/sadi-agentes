@@ -3,38 +3,42 @@
 const st=document.createElement('style');
 st.textContent=`
 html,body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-.mapwrap{padding-left:580px}
-#result{position:absolute!important;left:0;top:0;bottom:0;width:580px!important;max-height:none!important;border-radius:0!important;border:0!important;border-right:1px solid #d6dde3!important;box-shadow:none!important;padding:0!important;background:#fff;display:block!important;overflow:auto;z-index:1000}
-#result .ctop,#result #sheetH,#tip{display:none!important}
-#result .here{padding:22px 26px 30px!important}
-#result .hint{display:block!important;border:0;background:none;padding:0;font-size:15px;line-height:1.55;color:#3b4752}
-#result .hint b{font-size:22px;display:block;margin-bottom:10px;color:#111}
-#legend{left:594px!important}#layers{left:594px!important}
-.here .pt{font-size:26px;font-weight:700;line-height:1.15;margin:0}.here .pt span{font-size:14px;font-weight:400;color:#5d6b78}
-.here .sub{font-size:13px;color:#5d6b78;margin:4px 0 14px!important}
-.ver{border-left:6px solid;border-radius:8px;padding:12px 16px;margin:0 0 14px}
-.ver .vt{font-size:20px;font-weight:700;line-height:1.2}.ver .vd{font-size:14px;margin-top:4px;color:#2b3640}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
-.tile{display:block;text-align:left;background:#fff;border:1px solid #d6dde3;border-top:5px solid;border-radius:10px;padding:10px 12px 11px;cursor:pointer;font:inherit;color:#111}
-.tile:hover{border-color:#8fa0ad}.tile.on{background:#f3f7fb;box-shadow:0 0 0 2px #2a78c2 inset}
-.tile .tl{font-size:11px;font-weight:700;letter-spacing:.06em;color:#5d6b78}
-.tile .tn{font-size:24px;font-weight:700;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.tile .tu{font-size:12px;color:#3b4752;line-height:1.3;min-height:32px}
-.tile .ts{font-size:12px;font-weight:600;margin-top:6px;line-height:1.25}
-.pane{border-top:2px solid #d6dde3;margin-top:8px;padding-top:6px}
-.lead{border-left:4px solid;padding:6px 12px;margin:8px 0 10px;font-size:14px;line-height:1.45;background:#f7f9fb;border-radius:0 6px 6px 0}
-.here table.t{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}
+#result{position:absolute;top:14px;right:14px;left:auto;bottom:auto;width:470px;min-width:340px;max-width:calc(100% - 24px);max-height:calc(100% - 28px);min-height:90px;padding:0!important;background:#fff;border:1px solid #c5cfd8!important;border-radius:12px!important;box-shadow:0 12px 36px #0004!important;overflow:hidden;resize:both;z-index:1300}
+#result.has{display:flex!important;flex-direction:column}
+#result .ctop,#result #sheetH{display:none!important}
+#wbar{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 14px;background:#1c2630;color:#fff;cursor:move;user-select:none;flex:none;touch-action:none}
+#wbar #wt{flex:1;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wbar button{background:#ffffff1f;color:#fff;border:0;border-radius:6px;width:28px;height:26px;font-size:15px;line-height:1;cursor:pointer;padding:0}
+#wbar button:hover{background:#ffffff40}
+#result #here{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 16px 16px!important}
+#result.mini{height:auto!important;resize:none;min-height:0}#result.mini #here{display:none}
+.here .sub{font-size:12.5px;color:#5d6b78;margin:0 0 10px!important}
+.ver{border-left:6px solid;border-radius:8px;padding:10px 14px;margin:0 0 12px}
+.ver .vt{font-size:18px;font-weight:700;line-height:1.2}.ver .vd{font-size:13.5px;margin-top:3px;color:#2b3640}
+details.cat{border:1px solid #d6dde3;border-left:6px solid;border-radius:8px;margin:0 0 8px;background:#fff}
+details.cat>summary{list-style:none;display:grid;grid-template-columns:1fr auto 18px;gap:1px 12px;align-items:center;padding:9px 12px;cursor:pointer;color:#111!important;font-size:13px!important}
+details.cat>summary::-webkit-details-marker{display:none}
+details.cat>summary::after{content:'▾';grid-column:3;grid-row:1/3;color:#5d6b78;font-size:14px}
+details.cat[open]>summary::after{content:'▴'}
+details.cat>summary:hover{background:#f6f9fb}
+details.cat .cl{grid-column:1;font-size:11px;font-weight:700;letter-spacing:.06em;color:#5d6b78}
+details.cat .cb{grid-column:2;grid-row:1/3;font-size:22px;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+details.cat .cs{grid-column:1;font-size:12px;line-height:1.35;color:#3b4752}
+details.cat>.cx{padding:2px 14px 12px;border-top:1px solid #e6ebef}
+.lead{border-left:4px solid;padding:6px 12px;margin:10px 0;font-size:13.5px;line-height:1.45;background:#f7f9fb;border-radius:0 6px 6px 0}
+.here table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px}
 .here table.t th{font-weight:600;color:#5d6b78;text-align:left;font-size:11.5px;padding:4px 6px;border-bottom:2px solid #d6dde3}
-.here table.t td{padding:6px;border-bottom:1px solid #e6ebef;vertical-align:top;text-align:left;color:#111}
+.here table.t td{padding:5px 6px;border-bottom:1px solid #e6ebef;vertical-align:top;text-align:left;color:#111}
 .here table.t th.n,.here table.t td.n{text-align:right;white-space:nowrap}
-.here .kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-size:13px;margin:4px 0 8px;padding:6px 0;border-top:1px solid #e6ebef}.here .kv span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.here .sb{font-size:12px;color:#2b3640;margin:14px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.here .kv{display:grid;grid-template-columns:1fr auto;gap:4px 14px;font-size:12.5px;margin:4px 0 8px;padding:6px 0;border-top:1px solid #e6ebef}.here .kv span:nth-child(2n){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.here .sb{font-size:11.5px;color:#2b3640;margin:12px 0 2px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .here .cn{font-size:12px;color:#5d6b78;line-height:1.45}
-.here .al{font-size:13px;border-left:4px solid #b45309;background:#fff7ed;padding:8px 12px;margin:8px 0;line-height:1.45}
-.here ul.cf{margin:6px 0;padding-left:18px;font-size:13px}.here ul.cf li{margin:5px 0;line-height:1.45}
-.here details.conf{margin-top:18px;border-top:2px solid #d6dde3;padding-top:8px}.here details.conf summary{font-size:14px;font-weight:700;cursor:pointer;color:#111}
-.here .acts{margin-top:16px}.here .fine{font-size:11.5px;color:#5d6b78;margin-top:12px}
+.here .al{font-size:12.5px;border-left:4px solid #b45309;background:#fff7ed;padding:7px 12px;margin:8px 0;line-height:1.45}
+.here ul.cf{margin:6px 0;padding-left:18px;font-size:12.5px}.here ul.cf li{margin:5px 0;line-height:1.45}
+details.conf{border:1px solid #d6dde3;border-radius:8px;margin:0 0 8px}details.conf>summary{padding:8px 12px;font-size:13px!important;font-weight:700;cursor:pointer;color:#111!important}details.conf>.cx{padding:0 14px 10px}
+.here .acts{margin-top:10px}.here .fine{font-size:11px;color:#5d6b78;margin-top:10px}
 .leaflet-container{background:#eef2f5}
+@media(max-width:760px){#result{left:6px!important;right:6px!important;width:auto;top:auto;bottom:6px;max-height:70vh}}
 `;
 document.head.appendChild(st);
 
@@ -183,35 +187,30 @@ function confianza(c,g){
   return h;
 }
 
-let TAB='o';
-function tiles(c,g,X,e){
+const OPEN={};
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.dataset&&d.dataset.k&&/^(cat|conf)$/.test(d.className))OPEN[d.dataset.k]=d.open},true);
+function sec(k,lab,n,sub,st,col,body){return '<details class="cat" data-k="'+k+'"'+(OPEN[k]?' open':'')+' style="border-left-color:'+col+'"><summary><span class="cl">'+lab+'</span><span class="cb"><b>'+n+'</b></span><span class="cs">'+sub+'<br><b style="color:'+col+'">'+st+'</b></span></summary><div class="cx">'+body+'</div></details>'}
+function cuerpo(){
+  if(!CTX)return '';
+  const c=CTX,g=G(c),X=REQ>0?REQ:0,e=evalSim(c,X||0.001);
   const r100=g.rad[2],kvN=(g.subs[0]&&(!g.lines[0]||g.subs[0].km<=g.lines[0].km)?kvn(g.subs[0].s.tension_kv):(g.lines[0]?kvn(g.lines[0].x.tension_kv):0))||132;
   const dm=Math.min(g.subs[0]?g.subs[0].km:1e9,g.lines[0]?g.lines[0].km:1e9);
   const totPob=(DEM.reduce((s,x)=>s+Number(x.poblacion_millones),0)*1e6)||46e6;
   const pob25=g.locs.filter(x=>x.km<=25&&x.l.pob>0).reduce((s,x)=>s+x.l.pob,0),zon=pob25*NAT/totPob;
-  const rv=reservaNacional();
-  const tile=(k,t,n,u,s,col)=>'<button type="button" class="tile'+(TAB===k?' on':'')+'" data-t="'+k+'" style="border-top-color:'+col+'"><div class="tl">'+t+'</div><div class="tn">'+n+'</div><div class="tu">'+u+'</div><div class="ts" style="color:'+col+'">'+s+'</div></button>';
-  return '<div class="tiles">'
-   +tile('o','OFERTA',mwf(r100.firm)+' MW','de generación firme a 100 km ('+r100.n+' centrales'+(r100.sm?', '+r100.sm+' sin MW':'')+')',ICO(e.en.col)+e.en.tit.replace(/^Sí: /,''),e.en.col)
-   +tile('d','DEMANDA',pob25>0?mwf(zon)+' MW':'s/d',pob25>0?'consumo estimado de la zona (≤25 km, '+fmt(pob25)+' hab.)':'sin habitantes informados cerca','País ahora: '+fmt(NAT)+' MW'+(X>0&&zon>0?' · tu pedido = '+(X/zon>=10?fmt(X/zon):(X/zon).toLocaleString('es-AR',{maximumFractionDigits:1}))+'× la zona':''),'#475569')
-   +tile('c','COBERTURA',dm>=1e9?'sin red':fmt(kvN)+' kV','red de 132 kV o más más cercana, a '+(dm>=1e9?'—':(dm<10?dm.toFixed(1):Math.round(dm)))+' km',ICO(e.red.col)+e.red.tit,e.red.col)
-   +'</div>';
-}
-function cuerpo(){
-  if(!CTX)return '';
-  const g=G(CTX),X=REQ>0?REQ:0,e=evalSim(CTX,X||0.001);
   const ver=X>0?'<div class="ver" style="border-color:'+e.f.col+';background:'+e.f.col+'12"><div class="vt" style="color:'+e.f.col+'">'+ICO(e.f.col)+e.f.t+'</div><div class="vd">'+e.f.d+'</div></div>':'<div class="ver" style="border-color:#94a3b8"><div class="vt">Ingresá cuántos MW querés conectar (arriba)</div></div>';
-  const pane=TAB==='o'?oferta(CTX,g,e):TAB==='d'?demanda(CTX,g,X):cobertura(CTX,g,X,e);
-  return ver+tiles(CTX,g,X,e)+'<div class="pane">'+pane+'</div><details class="conf"><summary>Qué tan seguro es esto</summary>'+confianza(CTX,g)+'</details>';
+  return ver
+   +sec('o','OFERTA',mwf(r100.firm)+' MW','generación firme a 100 km · '+r100.n+' centrales'+(r100.sm?' ('+r100.sm+' sin MW)':''),ICO(e.en.col)+e.en.tit.replace(/^Sí: /,''),e.en.col,oferta(c,g,e))
+   +sec('d','DEMANDA',pob25>0?mwf(zon)+' MW':'s/d',pob25>0?'consumo estimado de la zona ('+fmt(pob25)+' hab. a ≤25 km) · país ahora '+fmt(NAT)+' MW':'sin habitantes informados cerca · país ahora '+fmt(NAT)+' MW',X>0&&zon>0?'Tu pedido = '+(X/zon>=10?fmt(X/zon):(X/zon).toLocaleString('es-AR',{maximumFractionDigits:1}))+'× la zona':'Estimado por habitantes','#475569',demanda(c,g,X))
+   +sec('c','COBERTURA',dm>=1e9?'sin red':fmt(kvN)+' kV','red de 132 kV o más más cercana, a '+(dm>=1e9?'—':(dm<10?dm.toFixed(1):Math.round(dm)))+' km',ICO(e.red.col)+e.red.tit,e.red.col,cobertura(c,g,X,e))
+   +'<details class="conf" data-k="q"'+(OPEN.q?' open':'')+'><summary>Qué tan seguro es esto</summary><div class="cx">'+confianza(c,g)+'</div></details>';
 }
-document.addEventListener('click',ev=>{const t=ev.target.closest&&ev.target.closest('.tile');if(t&&CTX){TAB=t.dataset.t;updateSim()}});
 
 panelHTML=function(c){
   const g=G(c),l=g.loc1;
   const cerca=l&&l.km<=15;
   const titulo=cerca?l.l.nombre+' <span>· '+c.prov+'</span>':c.prov+(l?' <span>· cerca de '+l.l.nombre+' (a '+Math.round(l.km)+' km)</span>':'');
-  return '<div class="pt">'+titulo+'</div>'
-   +'<div class="sub">'+c.lat.toFixed(4)+', '+c.lon.toFixed(4)+' · <span id="elev">altitud: consultando…</span>'+(cerca&&l.l.pob?' · '+fmt(l.l.pob)+' hab.':'')+'</div>'
+  const wt=document.getElementById('wt');if(wt)wt.innerHTML=titulo.replace(/<span>/g,'<span style="font-weight:400;font-size:12.5px;opacity:.8">');
+  return '<div class="sub">'+c.lat.toFixed(4)+', '+c.lon.toFixed(4)+' · <span id="elev">altitud: consultando…</span>'+(cerca&&l.l.pob?' · '+fmt(l.l.pob)+' hab.':'')+'</div>'
    +'<div class="req"><input id="reqin" type="number" value="'+REQ+'"><span id="simeq"></span></div>'
    +'<div id="fbody">'+cuerpo()+'</div>'
    +'<div class="acts"><button type="button" id="bshare">🔗 Copiar enlace</button><button type="button" id="bprint">🖨 Exportar ficha</button><span id="bmsg" class="cn"></span></div>'
@@ -219,7 +218,18 @@ panelHTML=function(c){
 };
 updateSim=function(){const e=document.getElementById('fbody');if(e)e.innerHTML=cuerpo();const h=document.getElementById('simeq');if(h)h.textContent=REQ>0?'≈ '+fmt(REQ*1000)+' casas':''};
 
-{const h=document.getElementById('here');if(h&&!CTX)h.innerHTML='<div class="hint"><b>Elegí un lugar</b>Buscá un pueblo arriba o tocá el mapa. Te muestro tres cosas de ese punto:<br><br><b style="font-size:15px;display:inline">1. Oferta</b> · qué centrales y cuánta energía hay cerca.<br><b style="font-size:15px;display:inline">2. Demanda</b> · cuánto se consume en la zona y en el país.<br><b style="font-size:15px;display:inline">3. Cobertura</b> · qué red llega y si aguanta los MW que pusiste arriba.<br><br>Cada dato dice si es real, estimado o si no hay dato.</div>'}
+{
+  const card=document.getElementById('result'),bar=document.createElement('div');
+  bar.id='wbar';bar.innerHTML='<span id="wt">Lugar elegido</span><button type="button" id="wmin" title="Minimizar" aria-label="Minimizar">–</button><button type="button" id="wx" title="Cerrar" aria-label="Cerrar">✕</button>';
+  card.insertBefore(bar,card.firstChild);
+  let dr=null;
+  bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=card.getBoundingClientRect(),m=card.parentElement.getBoundingClientRect();dr={dx:e.clientX-r.left,dy:e.clientY-r.top,m};try{bar.setPointerCapture(e.pointerId)}catch(_){}});
+  bar.addEventListener('pointermove',e=>{if(!dr)return;let x=e.clientX-dr.dx-dr.m.left,y=e.clientY-dr.dy-dr.m.top;x=Math.max(0,Math.min(dr.m.width-90,x));y=Math.max(0,Math.min(dr.m.height-40,y));card.style.right='auto';card.style.left=x+'px';card.style.top=y+'px';card.style.maxHeight=Math.max(120,dr.m.height-y-12)+'px'});
+  const fin=()=>{dr=null};bar.addEventListener('pointerup',fin);bar.addEventListener('pointercancel',fin);
+  document.getElementById('wmin').onclick=()=>card.classList.toggle('mini');
+  document.getElementById('wx').onclick=()=>card.classList.remove('has');
+  bar.addEventListener('dblclick',e=>{if(!e.target.closest('button'))card.classList.toggle('mini')});
+}
 try{document.getElementById('base').value='claro';setBase('claro')}catch(e){}
 setTimeout(()=>map.invalidateSize(),300);
 // redes chicas del entorno (OSM) y ficha abierta por defecto
@@ -234,7 +244,7 @@ aqui=function(lat,lon){
       updateSim();
     }).catch(()=>{if(CTX&&CTX.lat===lat){CTX.mtAll=null;updateSim()}});
   }
-  const card=document.getElementById('result');
+  const card=document.getElementById('result');if(card)card.classList.remove('mini');
   if(card&&!card.classList.contains('full')){const b=document.getElementById('cfull');if(b)b.click()}
   return p;
 };
