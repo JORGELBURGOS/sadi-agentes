@@ -3,12 +3,15 @@
 const NOM={osm:'Red y centrales (OpenStreetMap)',demanda_rt:'Demanda en tiempo real (CAMMESA)',localidades:'Pueblos (GeoNames)',lineas_mt:'Líneas de 66 kV (OpenStreetMap)',cammesa:'Datos CAMMESA'};
 const hace=ms=>{const m=Math.round(ms/60000);if(m<2)return 'hace un momento';if(m<90)return 'hace '+m+' min';const h=Math.round(m/60);if(h<48)return 'hace '+h+' h';return 'hace '+Math.round(h/24)+' días'};
 const chip=()=>document.getElementById('demreal');
+let ULT=null;
 function pintarChip(mw,fecha,vivo){
-  const c=chip();if(!c)return;
+  const c=chip();if(!c)return;ULT=[mw,fecha,vivo];
   const t=new Date(fecha.length<=16?fecha+':00-03:00':fecha),ms=Date.now()-t.getTime();
   const viejo=ms>3*3600e3;
   c.innerHTML='⚡ Demanda del país: <b>'+fmt(mw)+' MW</b> <span>CAMMESA · '+(vivo?'en vivo, ':'')+hace(ms)+'</span>'+(viejo?' <span style="color:#b45309">⚠ dato viejo</span>':'');
 }
+// main.js escribe el chip después de cargar los datos: si pisa el nuestro, lo repintamos
+if(chip())new MutationObserver(()=>{const c=chip();if(ULT&&c.textContent.indexOf('hace')<0)pintarChip(ULT[0],ULT[1],ULT[2])}).observe(chip(),{childList:true,characterData:true,subtree:true});
 // demanda en vivo desde el servidor (no depende de la tarea horaria)
 fetch('/api/demanda').then(r=>r.json()).then(j=>{
   if(!j||!j.mw)throw 0;

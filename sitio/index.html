@@ -6,47 +6,50 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/ui.css">
 </head>
 <body>
-<div class="app">
-  <div class="mapwrap"><div id="map" style="height:100%"></div>
-    <div id="legend"><details open><summary>Leyenda</summary>
-      <div class="li"><span class="ln" style="border-color:#e11d48"></span>Línea 500 kV</div>
-      <div class="li"><span class="ln" style="border-color:#f97316"></span>Línea 330 kV</div>
-      <div class="li"><span class="ln" style="border-color:#a855f7"></span>Línea 220 kV</div>
-      <div class="li"><span class="ln" style="border-color:#0ea5e9"></span>Línea 132 kV</div>
-      <div class="li"><span class="ln" style="border-color:#14b8a6"></span>Línea 66 kV (capa opcional)</div>
-      <div class="li"><span class="dt" style="background:#2a78c2"></span><span class="dt" style="background:#d9622b"></span><span class="dt" style="background:#8b5cc7"></span><span class="dt" style="background:#1aa39a"></span><span class="dt" style="background:#c99a0a"></span>Centrales (el tamaño = MW)</div>
-      <div class="li"><span class="dq"></span>Central sin potencia informada</div>
-      <div class="li"><span class="dq" style="border-color:#b91c1c;background:none"></span>Anillo rojo: sin red cargada cerca</div>
-      <div class="li">📍 Punto elegido · círculo = 100 km</div>
-    </details><div id="legprov"></div></div>
-  </div>
-  <aside>
-    <div class="hd"><h1>Generación eléctrica – SADI</h1><div class="chip" id="demreal"></div></div>
-    <div class="srch"><input type="search" id="bq" placeholder="Buscar pueblo, provincia o central…" autocomplete="off"><button type="button" id="bgeo" title="Usar mi ubicación">📍</button><div id="bres"></div></div>
-    <div id="here" class="here"><div class="hint"><b>Tocá cualquier punto del mapa</b> y te digo si hay energía en la zona y si hay red para llevarla.</div></div>
+<header class="top">
+  <div class="brand"><b>SADI</b><span>Generación y red eléctrica</span></div>
+  <div class="srch"><label for="bq" class="sr">Buscar pueblo, provincia o central</label><input type="search" id="bq" placeholder="Buscar pueblo, provincia o central…" autocomplete="off"><button type="button" id="bgeo" title="Usar mi ubicación" aria-label="Usar mi ubicación">📍</button><div id="bres" role="listbox"></div></div>
+  <div class="mw"><label for="reqtop">Quiero conectar</label><input id="reqtop" type="number" min="0" step="any" value="5"><span class="u">MW</span>
+    <button type="button" class="qb" data-v="1">1</button><button type="button" class="qb" data-v="5">5</button><button type="button" class="qb" data-v="20">20</button><button type="button" class="qb" data-v="100">100</button><button type="button" class="qb" data-v="500">500</button><small id="eqtop"></small></div>
+  <div class="chip" id="demreal" aria-live="polite"></div>
+  <nav class="btns" aria-label="Menús"><button type="button" id="bLay" aria-expanded="false" aria-controls="layers">Capas</button><button type="button" id="bDat" aria-expanded="false" aria-controls="datos">Datos</button><button type="button" id="bHelp" aria-label="Ayuda">?</button></nav>
+</header>
+<div class="mapwrap"><div id="map" style="height:100%"></div>
+  <div id="legend"><details open><summary>Leyenda</summary>
+    <div class="li"><span class="ln" style="border-color:#e11d48"></span>Línea 500 kV</div>
+    <div class="li"><span class="ln" style="border-color:#f97316"></span>Línea 330 kV</div>
+    <div class="li"><span class="ln" style="border-color:#a855f7"></span>Línea 220 kV</div>
+    <div class="li"><span class="ln" style="border-color:#0ea5e9"></span>Línea 132 kV</div>
+    <div class="li"><span class="ln" style="border-color:#14b8a6"></span>Línea 66 kV (capa opcional)</div>
+    <div class="li"><span class="dt" style="background:#2a78c2"></span><span class="dt" style="background:#d9622b"></span><span class="dt" style="background:#8b5cc7"></span><span class="dt" style="background:#1aa39a"></span><span class="dt" style="background:#c99a0a"></span>Centrales (el tamaño = MW)</div>
+    <div class="li"><span class="dq"></span>Central sin potencia informada</div>
+    <div class="li"><span class="dq" style="border-color:#b91c1c;background:none"></span>Anillo rojo: sin red cargada cerca</div>
+    <div class="li">📍 Punto elegido · círculo = 100 km</div>
+  </details><div id="legprov"></div></div>
 
-    <details class="sec" open><summary>Centrales y filtros</summary>
-      <div class="tot" id="tot">–</div>
-      <div class="sub" id="totsub">MW visibles</div>
-      <div id="types"></div>
-      <div style="margin-top:10px"><input type="search" id="q" placeholder="Buscar central: Yacyretá, Atucha, Cauchari…"></div>
-    </details>
-
-    <details class="sec"><summary>Capas del mapa</summary>
+  <div id="layers" class="drawer" role="region" aria-label="Capas y filtros">
+    <h2>Capas y filtros <button type="button" class="dclose" style="float:right" aria-label="Cerrar">✕</button></h2>
+    <details class="sec" open><summary>Capas del mapa</summary>
       <label class="row"><input type="checkbox" id="chLines" checked><span class="n">Líneas de alta tensión (≥132 kV)</span></label>
       <label class="row"><input type="checkbox" id="chSub"><span class="n">Subestaciones</span></label>
       <label class="row"><input type="checkbox" id="chPlants" checked><span class="n">Centrales</span></label>
       <label class="row"><input type="checkbox" id="chProv" ><span class="n">Colorear provincias por MW visibles</span></label>
       <label class="row"><input type="checkbox" id="chGrid"><span class="n">Oferta por zona (celdas)</span></label>
-      <div id="gridCtl" style="display:none"><select id="cell"><option value="0.5">Celdas de ~55 km</option><option value="1" selected>Celdas de ~110 km</option><option value="2">Celdas de ~220 km</option></select></div>
+      <div id="gridCtl" style="display:none"><label for="cell" class="sr">Tamaño de celdas</label><select id="cell"><option value="0.5">Celdas de ~55 km</option><option value="1" selected>Celdas de ~110 km</option><option value="2">Celdas de ~220 km</option></select></div>
       <label class="row"><input type="checkbox" id="chRelieve"><span class="n">Relieve sombreado (cordillera y sierras)</span></label>
       <label class="row"><input type="checkbox" id="chRed"><span class="n">Imagen de red de OpenInfraMap (no se puede tocar)</span></label>
     </details>
-
+    <details class="sec" open><summary>Centrales por tipo</summary>
+      <div class="tot" id="tot">–</div>
+      <div class="sub" id="totsub">MW visibles</div>
+      <div id="types"></div>
+      <div style="margin-top:10px"><label for="q" class="sr">Filtrar centrales</label><input type="search" id="q" placeholder="Filtrar central: Yacyretá, Atucha…"></div>
+    </details>
     <details class="sec"><summary>Mapa base</summary>
-      <select id="base">
+      <label for="base" class="sr">Mapa base</label><select id="base">
         <option value="calles">Calles (OpenStreetMap)</option>
         <option value="topo">Topográfico (curvas de nivel)</option>
         <option value="sat">Satélite</option>
@@ -55,15 +58,32 @@
         <option value="ninguno">Sin mapa base</option>
       </select>
     </details>
+  </div>
 
-    <details class="sec"><summary>Datos y fuentes</summary>
+  <div id="datos" class="drawer" role="region" aria-label="Datos y fuentes">
+    <h2>Datos <button type="button" class="dclose" style="float:right" aria-label="Cerrar">✕</button></h2>
+    <details class="sec" open><summary>Datos y fuentes</summary>
       <div class="note" id="srcnote" style="margin-top:4px"></div>
       <div style="margin-top:10px"><label class="btn">Cargar CSV / SHP (.zip)<input type="file" id="file" accept=".csv,.txt,.zip,.geojson,.json" hidden></label>
       <button id="reset" style="margin-left:6px">Volver a la base</button></div>
       <div class="note" id="tilenote" style="display:none"></div>
     </details>
-  </aside>
+  </div>
+
+  <section id="result" class="card" aria-label="Resultado del punto elegido"><button type="button" id="sheetH" aria-label="Subir o bajar la ficha"><i></i></button>
+    <div id="here" class="here" aria-live="polite"><div class="hint"><b>Tocá cualquier punto del mapa</b> (o buscá un pueblo) y te digo si hay red y energía para los MW que pusiste arriba.</div></div></section>
+  <div id="tip" class="tip">Tocá el mapa para analizar un punto</div>
 </div>
+
+<div id="ayuda" class="modal" role="dialog" aria-modal="true" aria-labelledby="aytit"><div>
+  <h2 id="aytit">Cómo usar el mapa</h2>
+  <ol><li>Escribí cuántos <b>MW</b> querés conectar (arriba).</li><li>Buscá un pueblo o tocá el mapa donde pensás conectarlos.</li><li>Leé el veredicto: <b style="color:#15803d">verde</b> = se puede, <b style="color:#b45309">ámbar</b> = con obra o reservas, <b style="color:#b91c1c">rojo</b> = difícil.</li></ol>
+  <p>El veredicto responde dos preguntas: <b>¿hay red para llevarla?</b> y <b>¿hay energía en el sistema?</b></p>
+  <ul><li>La red sale de OpenStreetMap y puede estar incompleta.</li><li>La capacidad de cada línea es un valor típico por tensión, no medido.</li><li>La demanda del país es la real de CAMMESA, en vivo.</li><li>Es una orientación previa, no un estudio de factibilidad: eso lo hace la distribuidora o CAMMESA.</li></ul>
+  <p>Con <b>Capas</b> elegís qué ver en el mapa y con <b>Datos</b> ves de dónde vienen y qué tan frescos están.</p>
+  <button type="button" id="ayclose">Entendido</button>
+</div></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js"></script>
 <script src="/app.js"></script>
