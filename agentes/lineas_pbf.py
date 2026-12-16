@@ -4,12 +4,14 @@ import json
 import re
 import subprocess
 import sys
+import time
 
 import requests
 
 from db import abrir_corrida, cerrar_corrida, conectar
 
-URL = "https://download.geofabrik.de/south-america/argentina-latest.osm.pbf"
+URLS = ["https://download.geofabrik.de/south-america/argentina-latest.osm.pbf",
+        "https://download.openstreetmap.fr/extracts/south-america/argentina-latest.osm.pbf"]
 SQL = """insert into lineas_mt(nombre,tension_kv,coords,s,w,n,e,fuente,fuente_id) values (%s,%s,%s::jsonb,%s,%s,%s,%s,'osm',%s)
    on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tension_kv=excluded.tension_kv,coords=excluded.coords,s=excluded.s,w=excluded.w,n=excluded.n,e=excluded.e"""
 
@@ -32,11 +34,25 @@ def simplificar(c):
 
 def main():
     try:
-        with requests.get(URL, stream=True, timeout=120, headers={"User-Agent": "sadi-agentes/1.0"}) as r:
-            r.raise_for_status()
-            with open("ar.osm.pbf", "wb") as f:
-                for b in r.iter_content(1 << 20):
-                    f.write(b)
+        ok, ult = False, None
+        for intento in range(4):
+            for url in URLS:
+                try:
+                    with requests.get(url, stream=True, timeout=120, headers={"User-Agent": "sadi-agentes/1.0"}) as r:
+                        r.raise_for_status()
+                        with open("ar.osm.pbf", "wb") as f:
+                            for b in r.iter_content(1 << 20):
+                                f.write(b)
+                    ok = True
+                    break
+                except Exception as ex:  # noqa: BLE001
+                    ult = ex
+                    print("descarga fallo", url, ex)
+            if ok:
+                break
+            time.sleep(20)
+        if not ok:
+            raise RuntimeError(f"no pude descargar el extracto: {ult}")
         subprocess.run(["osmium", "tags-filter", "-o", "lineas.osm.pbf", "--overwrite", "ar.osm.pbf",
                         "w/power=line", "w/power=minor_line"], check=True)
         subprocess.run(["osmium", "export", "-f", "geojsonseq", "-u", "type_id", "--geometry-types=linestring",
