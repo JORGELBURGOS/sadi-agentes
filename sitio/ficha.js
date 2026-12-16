@@ -156,18 +156,26 @@ function cobertura(c,g,X,e){
     +kvr('Red más cercana',dm>=1e9?'s/d':fmt(kvN)+' kV a '+(dm<10?dm.toFixed(1):Math.round(dm))+' km','')
     +kvr('Capacidad típica de una línea de ese nivel','~'+fmt(cap)+' MW',T.t)
     +(X>0?kvr('Tu pedido ('+mwf(X)+' MW) usaría',Math.round(100*X/cap)+'% de esa capacidad',T.e)+kvr('Nivel de conexión recomendado para '+mwf(X)+' MW',needKv(X),T.e):'')+'</div>';
-  // redes chicas
-  h+='<div class="sb">Redes de menos de 132 kV (distribución)'+T.o+'</div>';
-  if(c.mtAll===undefined)h+='<div class="cn" style="margin-top:0">Consultando…</div>';
-  else if(c.mtAll===null)h+='<div class="al">No pude consultar las líneas de 66 kV y menores en este momento.</div>';
+  // redes de menos de 132 kV (datos oficiales de la Secretaría de Energía + OSM)
+  h+='<div class="sb">Redes de menos de 132 kV (distribución)'+T.r+'</div>';
+  const rd=c.red;
+  if(rd===undefined)h+='<div class="cn" style="margin-top:0">Consultando…</div>';
+  else if(rd===null)h+='<div class="al">No pude consultar la red de distribución en este momento.</div>';
+  else if(!rd.total)h+='<div class="al">No hay datos oficiales de redes de distribución en esta zona. Las distribuidoras de algunas provincias no publicaron su red, así que <b>no se puede afirmar que no exista</b>.</div>';
   else{
-    const mk=c.mtAll,a66=mk.filter(p=>kvn(p.x.tension_kv)>=60).sort((a,b)=>a.km-b.km)[0],anyp=mk.slice().sort((a,b)=>a.km-b.km)[0];
-    const n10=mk.filter(p=>p.km<=10),por={};n10.forEach(p=>{const kv=kvn(p.x.tension_kv)||0;por[kv]=(por[kv]||0)+1});
-    h+='<div class="kv">'+kvr('Línea de 66 kV o más cercana',a66?fmt(kvn(a66.x.tension_kv))+' kV a '+(a66.km<10?a66.km.toFixed(1):Math.round(a66.km))+' km':'ninguna a ≤80 km')
-      +kvr('Cualquier línea menor más cercana',anyp?(kvn(anyp.x.tension_kv)?fmt(kvn(anyp.x.tension_kv))+' kV':'tensión s/d')+' a '+(anyp.km<10?anyp.km.toFixed(1):Math.round(anyp.km))+' km':'ninguna a ≤80 km')
-      +kvr('Líneas menores a ≤10 km',n10.length?Object.entries(por).sort((a,b)=>b[0]-a[0]).map(([kv,n])=>(kv>0?fmt(kv)+' kV':'s/d')+': '+n).join(' · '):'ninguna')+'</div>'
-      +'<div class="cn" style="margin-top:2px">OpenStreetMap casi no tiene mapeadas las redes de distribución del país: si acá no aparece nada, no quiere decir que no haya red local.</div>';
+    const q=rd.rad,kvt2=x=>x?fmt(x)+' kV':'s/d';
+    h+='<div class="kv">'+kvr('Red de distribución más cercana',rd.cerca?(rd.cerca.kv?fmt(rd.cerca.kv)+' kV':'tensión s/d')+' a '+(rd.cerca.km<10?rd.cerca.km.toFixed(1):Math.round(rd.cerca.km))+' km':'ninguna a ≤35 km')
+      +q.map(x=>kvr('Red mapeada a ≤'+x.r+' km',x.km?fmt(x.km)+' km de línea · hasta '+kvt2(x.kv):'ninguna')).join('')+'</div>';
+    if(rd.fuentes&&rd.fuentes.length)h+='<div class="cn" style="margin-top:2px">Distribuidora(s) en la zona (a ≤10 km): '+rd.fuentes.map(f=>f.n).join(', ')+'.</div>';
   }
+  if(c.mtAll===undefined)h+='<div class="cn" style="margin-top:0">Consultando líneas de 33 kV y más…</div>';
+  else if(c.mtAll===null)h+='<div class="al">No pude consultar las líneas de 33 a 132 kV en este momento.</div>';
+  else{
+    const mk=c.mtAll,a66=mk.filter(p=>kvn(p.x.tension_kv)>=60).sort((a,b)=>a.km-b.km)[0],a33=mk.filter(p=>kvn(p.x.tension_kv)>=30).sort((a,b)=>a.km-b.km)[0];
+    const dd=p=>p?fmt(kvn(p.x.tension_kv))+' kV a '+(p.km<10?p.km.toFixed(1):Math.round(p.km))+' km':'ninguna a ≤80 km';
+    h+='<div class="kv">'+kvr('Línea de 66 kV o más (sub-transmisión) más cercana',dd(a66))+kvr('Línea de 33 kV o más más cercana',dd(a33))+'</div>';
+  }
+  h+='<div class="cn" style="margin-top:2px">Fuente: redes que las distribuidoras entregaron a la Secretaría de Energía (archivos de 2017 a 2024; no cubren todas las provincias ni toda la red). Falta lo construido después y las zonas sin datos; un vacío no prueba que no haya red.</div>';
   if(g.loc1&&g.loc1.km<=10)h+='<div class="kv">'+kvr('Localidad con red de distribución',g.loc1.l.nombre+' (a '+Math.round(g.loc1.km)+' km)','')+'</div>';
   return h;
 }
@@ -237,7 +245,8 @@ const _aq=aqui;
 aqui=function(lat,lon){
   const p=_aq(lat,lon);
   if(CTX&&CTX.lat===lat){
-    CTX.mtAll=undefined;
+    CTX.mtAll=undefined;CTX.red=undefined;
+    fetch('/api/red?lat='+lat+'&lon='+lon).then(r=>r.json()).then(j=>{if(!CTX||CTX.lat!==lat)return;CTX.red=(j&&typeof j.total==='number')?j:null;updateSim()}).catch(()=>{if(CTX&&CTX.lat===lat){CTX.red=null;updateSim()}});
     fetch('/api/lineas66?s='+(lat-.8)+'&w='+(lon-.8)+'&n='+(lat+.8)+'&e='+(lon+.8)).then(r=>r.json()).then(arr=>{
       if(!CTX||CTX.lat!==lat||!Array.isArray(arr))throw 0;
       CTX.mtAll=arr.map(x=>{let m=1e9;const cc=x.coords;for(let i=0;i<cc.length-1;i++){const k=distSeg(lat,lon,cc[i],cc[i+1]);if(k<m)m=k}return {x,km:m}}).filter(p=>p.km<=80);
