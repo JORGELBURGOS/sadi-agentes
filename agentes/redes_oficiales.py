@@ -148,13 +148,13 @@ def main():
     try:
         pk = {}
         for p in PAQS:
-            for i in range(5):
+            for i in range(8):
                 try:
                     pk[p] = get(CKAN + p, 1).json()["result"]
                     break
                 except Exception as ex:  # noqa: BLE001
                     print("ckan reintento", p, i, type(ex).__name__)
-                    time.sleep(10)
+                    time.sleep(45)
         # agrupa recursos por nombre: prefiere CSV, si no hay copia usa SHP
         grupos = {}
         for p, d in pk.items():
@@ -166,6 +166,8 @@ def main():
         grupos = {k: v for k, v in grupos.items() if "ENERGIA SAN JUAN" not in k[1].upper().replace("Í", "I") or "ENERGÍA" in k[1].upper()}
         grupos = {k: v for k, v in grupos.items() if not ("santa fé" in k[1] and "epe" not in k[1])}
         print("grupos de recursos:", len(grupos))
+        if len(grupos) < 20:
+            raise RuntimeError("CKAN no respondio bien (grupos=%d); no toco la base" % len(grupos))
         cur.execute("delete from lineas_mt where fuente in ('se_dist','se_at')")
         cur.execute("delete from red_trazos")
         celdas = {}
@@ -249,6 +251,8 @@ def main():
             resumen.append({"n": tag, "f": formato, "tramos": n_ok, "malos": n_mal, "lineas_30kv": nl, "menores": nc})
         # celdas (reemplazo completo)
         print("celdas:", len(celdas))
+        if not celdas:
+            raise RuntimeError("sin celdas; no borro red_celdas")
         cur.execute("delete from red_celdas")
         it = list(celdas.items())
         for i in range(0, len(it), 5000):
