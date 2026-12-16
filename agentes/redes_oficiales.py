@@ -186,6 +186,12 @@ def main():
                 print("SIN COPIA", nombre[:70])
                 resumen.append({"n": nombre[:60], "estado": "sin copia"})
                 continue
+            try:
+                con.close()
+            except Exception:  # noqa: BLE001
+                pass
+            con = conectar()  # la conexion se corta durante las descargas largas
+            cur = con.cursor()
             tag = "AT nacional" if es_at else etiqueta(nombre)
             fuente = "se_at" if es_at else "se_dist"
             filas = filas_csv(b) if formato == "CSV" else filas_shp(b)
