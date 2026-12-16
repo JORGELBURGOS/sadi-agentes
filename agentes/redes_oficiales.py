@@ -38,15 +38,37 @@ def get(url, tries=3, **kw):
     raise err
 
 
+CID = [None]
+
+
+def prog(msg):
+    print(msg, flush=True)
+    try:
+        c = conectar()
+        k = c.cursor()
+        k.execute("update corridas set detalle=%s::jsonb where id=%s", (json.dumps({"prog": msg[:300]}), CID[0]))
+        c.commit()
+        c.close()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def bajar(url):
     for y in ("2026", "2025", "2024", "2023"):
         t0 = time.time()
         try:
-            b = get(f"https://web.archive.org/web/{y}id_/{url}", 2).content
-            print(f"  bajado {y} {len(b)} B en {time.time() - t0:.0f}s", flush=True)
+            r = requests.get(f"https://web.archive.org/web/{y}id_/{url}", timeout=(15, 60), headers=H, stream=True)
+            r.raise_for_status()
+            partes = []
+            for ch in r.iter_content(1 << 20):
+                partes.append(ch)
+                if time.time() - t0 > 600:
+                    raise TimeoutError("mas de 600 s")
+            b = b"".join(partes)
+            prog(f"bajado {y} {len(b)} B en {time.time() - t0:.0f}s")
             return b
         except Exception as ex:  # noqa: BLE001
-            print(f"  sin copia {y}: {type(ex).__name__} {str(ex)[:80]} ({time.time() - t0:.0f}s)", flush=True)
+            prog(f"sin copia {y}: {type(ex).__name__} {str(ex)[:80]} ({time.time() - t0:.0f}s)")
     return None
 
 
@@ -148,6 +170,7 @@ def main():
     con = conectar()
     cur = con.cursor()
     cid = abrir_corrida(cur, "redes_oficiales")
+    CID[0] = cid
     con.commit()
     try:
         pk = {}
@@ -186,7 +209,7 @@ def main():
                 r0 = fm.get("CSV") or fm.get("SHP")
                 nombre = r0["name"].strip()
                 es_at = p == "transporte-electrico-at-lineas"
-                print("-> recurso:", nombre[:70], flush=True)
+                prog("recurso: " + nombre[:70])
                 b, formato = None, None
                 for f in ("CSV", "SHP"):
                     if f in fm:
