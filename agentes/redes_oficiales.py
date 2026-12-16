@@ -200,7 +200,7 @@ def main():
         if len(grupos) < 20:
             raise RuntimeError("CKAN no respondio bien (grupos=%d); no toco la base" % len(grupos))
         cur.execute("delete from lineas_mt where fuente in ('se_dist','se_at')")
-        cur.execute("delete from red_trazos")
+        cur.execute("delete from red_trazos where src<>'inferida'")
         celdas = {}
         resumen = []
         con.commit()
