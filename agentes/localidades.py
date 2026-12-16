@@ -20,15 +20,17 @@ def main():
         r = requests.get(URL, timeout=120, headers={"User-Agent": "sadi-agentes/1.0"})
         r.raise_for_status()
         z = zipfile.ZipFile(io.BytesIO(r.content))
-        n = 0
+        filas = []
         for linea in z.open("AR.txt").read().decode("utf-8").splitlines():
             c = linea.split("\t")
             # c[6]=feature class, c[7]=feature code; P = lugares poblados
             if len(c) < 15 or c[6] != "P" or c[7] in ("PPLX", "PPLH", "PPLW", "PPLQ", "PPLCH"):
                 continue
-            cur.execute(SQL, (c[1], c[7], float(c[4]), float(c[5]), c[0]))
-            n += 1
-        con.commit()
+            filas.append((c[1], c[7], float(c[4]), float(c[5]), c[0]))
+        n = len(filas)
+        for i in range(0, n, 2000):
+            cur.executemany(SQL, filas[i:i + 2000])
+            con.commit()
         cerrar_corrida(cur, cid, "ok", {"localidades": n})
     except Exception as e:  # noqa: BLE001
         con.rollback()
