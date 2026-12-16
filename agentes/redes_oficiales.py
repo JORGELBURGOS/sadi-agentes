@@ -51,6 +51,8 @@ def kvnorm(v):
     if not m:
         return None
     x = float(m.group(0).replace(",", "."))
+    if x == 76:
+        x = 7.6  # 7,62 kV mal cargado en una distribuidora
     if x >= 1000:
         x /= 1000
     elif 100 < x < 1000 and x not in (132, 138, 220, 330, 500):
@@ -140,7 +142,11 @@ def main():
                 f = (r.get("format") or "").upper()
                 if f in ("CSV", "SHP"):
                     grupos.setdefault((p, r["name"].strip().lower()), {})[f] = r
+        # duplicados entre archivos: San Juan figura dos veces y Santa Fe tiene una version de 2017 y otra (EPE) de 2022
+        grupos = {k: v for k, v in grupos.items() if "ENERGIA SAN JUAN" not in k[1].upper().replace("Í", "I") or "ENERGÍA" in k[1].upper()}
+        grupos = {k: v for k, v in grupos.items() if not ("santa fé" in k[1] and "epe" not in k[1])}
         print("grupos de recursos:", len(grupos))
+        cur.execute("delete from lineas_mt where fuente in ('se_dist','se_at')")
         celdas = {}
         resumen = []
         con.commit()
