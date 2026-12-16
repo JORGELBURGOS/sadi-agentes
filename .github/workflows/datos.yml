@@ -2,6 +2,8 @@ name: Agentes de datos SADI
 on:
   schedule:
     - cron: "17 6 * * 1"   # lunes 03:17 hora argentina
+  push:
+    paths: ["agentes/osm.py"]
   workflow_dispatch: {}
 jobs:
   osm:
@@ -15,6 +17,7 @@ jobs:
       - run: python agentes/osm.py
         env: { DATABASE_URL: "${{ secrets.DATABASE_URL }}" }
   cammesa:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 30

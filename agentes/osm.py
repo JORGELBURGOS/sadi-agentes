@@ -17,7 +17,9 @@ Q_CENTRALES = f"""[out:json][timeout:300];{AREA}
 Q_SUBESTACIONES = f"""[out:json][timeout:300];{AREA}
 (nwr["power"="substation"]["voltage"~"(^|;)(132|220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags center;"""
 Q_LINEAS = f"""[out:json][timeout:300];{AREA}
-(way["power"="line"]["voltage"~"(^|;)(220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags geom qt;"""
+(way["power"="line"]["voltage"~"(^|;)(132|220|330|345|500)[0-9]{{3}}(;|$)"](area.a););out tags geom qt;"""
+Q_LOCALIDADES = f"""[out:json][timeout:300];{AREA}
+(node["place"~"^(city|town|village)$"](area.a););out tags;"""
 
 
 def overpass(q):
@@ -126,6 +128,20 @@ def seccion_lineas(cur):
         n += 1
     return n
 
+SQL_LOC = """insert into localidades(nombre,tipo,lat,lon,fuente,fuente_id) values (%s,%s,%s,%s,'osm',%s)
+   on conflict (fuente,fuente_id) do update set nombre=excluded.nombre,tipo=excluded.tipo,lat=excluded.lat,lon=excluded.lon"""
+
+
+def seccion_localidades(cur):
+    n = 0
+    for e in overpass(Q_LOCALIDADES):
+        t = e.get("tags", {})
+        if "lat" not in e or not t.get("name"):
+            continue
+        cur.execute(SQL_LOC, (t["name"], t["place"], e["lat"], e["lon"], f"{e['type']}/{e['id']}"))
+        n += 1
+    return n
+
 
 def main():
     con = conectar()
@@ -133,7 +149,7 @@ def main():
     cid = abrir_corrida(cur, "osm")
     con.commit()
     res, fallas = {}, {}
-    for nombre, fn in (("centrales", seccion_centrales), ("subestaciones", seccion_subestaciones), ("lineas", seccion_lineas)):
+    for nombre, fn in (("centrales", seccion_centrales), ("subestaciones", seccion_subestaciones), ("lineas", seccion_lineas), ("localidades", seccion_localidades)):
         try:
             res[nombre] = fn(cur)
             con.commit()
