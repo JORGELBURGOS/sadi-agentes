@@ -2,7 +2,7 @@
 (function(){
 const ref=document.getElementById('chMT');
 const lab=document.createElement('label');lab.className='row';
-lab.innerHTML='<input type="checkbox" id="chRD" checked><span class="n">Red de distribución 13,2 kV (zonas con red) <small id="rdn" style="color:var(--mut)"></small></span>';
+lab.innerHTML='<input type="checkbox" id="chRD" checked><span class="n">Red de distribución 13,2 kV (naranja: oficial · violeta punteado: inferida, indicativa) <small id="rdn" style="color:var(--mut)"></small></span>';
 if(ref)ref.closest('label').insertAdjacentElement('afterend',lab);
 const rend=L.canvas({padding:.3}),grp=L.layerGroup().addTo(map),vistas=new Set(),C=0.01;
 const nota=t=>{const n=document.getElementById('rdn');if(n)n.textContent=t};
@@ -33,8 +33,8 @@ async function cargarL(){
   try{
     const r=await fetch('/api/trazos?s='+b.getSouth().toFixed(3)+'&w='+b.getWest().toFixed(3)+'&n='+b.getNorth().toFixed(3)+'&e='+b.getEast().toFixed(3));
     const j=await r.json();if(!Array.isArray(j)||id!==tk2)return;
-    j.forEach(([i,jj,pls])=>{const k=i+','+jj+','+pls.length;if(tejas.has(k))return;tejas.add(k);
-      L.polyline(decodificar(i,jj,pls),{color:'#d97706',weight:1.3,opacity:.85,renderer:rendL,interactive:false,smoothFactor:1.2}).addTo(grpL)});
+    j.forEach(([i,jj,pls,inf])=>{const k=i+','+jj+','+pls.length+','+inf;if(tejas.has(k))return;tejas.add(k);
+      L.polyline(decodificar(i,jj,pls),inf?{color:'#7c3aed',weight:1.3,opacity:.8,dashArray:'5 5',renderer:rendL,interactive:false}:{color:'#d97706',weight:1.3,opacity:.85,renderer:rendL,interactive:false,smoothFactor:1.2}).addTo(grpL)});
   }catch(e){}
 }
 map.on('moveend',cargarL);setTimeout(cargarL,1800);
